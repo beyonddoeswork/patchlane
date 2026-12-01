@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { ObjectId } from "mongodb";
 import { connectToDatabase } from "@/lib/mongodb";
 
 export async function POST(req: Request) {
@@ -49,5 +50,71 @@ export async function POST(req: Request) {
       { error: "Failed to send message. Please try again later." },
       { status: 500 }
     );
+  }
+}
+
+export async function GET() {
+  try {
+    const { db } = await connectToDatabase();
+    const messages = await db
+      .collection("contact_messages")
+      .find({})
+      .sort({ createdAt: -1 })
+      .toArray();
+
+    const formatted = messages.map((m) => ({
+      id: m._id.toString(),
+      name: m.name,
+      email: m.email,
+      topic: m.topic || "General Inquiry",
+      message: m.message,
+      status: m.status || "unread",
+      createdAt: m.createdAt,
+    }));
+
+    return NextResponse.json({ messages: formatted });
+  } catch (error: any) {
+    console.error("Failed to fetch contact messages:", error);
+    return NextResponse.json(
+      { error: "Failed to load contact messages." },
+      { status: 500 }
+    );
+  }
+}
+
+export async function PATCH(req: Request) {
+  try {
+    const { id, status } = await req.json();
+    if (!id || !ObjectId.isValid(id) || !["read", "unread"].includes(status)) {
+      return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+    }
+
+    const { db } = await connectToDatabase();
+    await db
+      .collection("contact_messages")
+      .updateOne({ _id: new ObjectId(id) }, { $set: { status } });
+
+    return NextResponse.json({ success: true });
+  } catch (error: any) {
+    console.error("Failed to update message status:", error);
+    return NextResponse.json({ error: "Update failed." }, { status: 500 });
+  }
+}
+
+export async function DELETE(req: Request) {
+  try {
+    const { searchParams } = new URL(req.url);
+    const id = searchParams.get("id");
+    if (!id || !ObjectId.isValid(id)) {
+      return NextResponse.json({ error: "Invalid message ID." }, { status: 400 });
+    }
+
+    const { db } = await connectToDatabase();
+    await db.collection("contact_messages").deleteOne({ _id: new ObjectId(id) });
+
+    return NextResponse.json({ success: true });
+  } catch (error: any) {
+    console.error("Failed to delete contact message:", error);
+    return NextResponse.json({ error: "Delete failed." }, { status: 500 });
   }
 }
