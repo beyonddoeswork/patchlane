@@ -21,7 +21,7 @@ interface ContactMessage {
   createdAt: string;
 }
 
-export function ContactInboxSection() {
+function ContactInboxSection() {
   const [messages, setMessages] = useState<ContactMessage[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<"all" | "unread">("all");
