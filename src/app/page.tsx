@@ -5,18 +5,13 @@ import {
   ArrowRight, 
   ShieldCheck, 
   Laptop, 
-  Globe, 
   ExternalLink, 
   Check, 
   X, 
   Copy, 
   Download, 
-  CheckCircle2, 
   SlidersHorizontal,
-  Clock,
-  Layers,
-  FileSpreadsheet,
-  AlertTriangle
+  FileSpreadsheet
 } from "lucide-react";
 import { motion } from "framer-motion";
 
@@ -29,7 +24,13 @@ export default function Home() {
           <Link href="/" className="font-black text-2xl tracking-tight text-slate-900 flex items-center">
             Patchlane<span className="text-indigo-600">.</span>
           </Link>
-          <div className="flex gap-3 sm:gap-4 items-center">
+          <div className="flex gap-4 sm:gap-6 items-center">
+            <Link
+              href="/contact"
+              className="text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-950 transition"
+            >
+              Contact
+            </Link>
             <Link
               href="/login"
               className="text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-950 transition"
@@ -378,7 +379,7 @@ export default function Home() {
                 Do my clients need to create an account?
               </h4>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                No. Clients never create an account or install browser plugins. They visit your project's unique link, type their feedback, attach an optional screenshot, and submit in seconds.
+                No. Clients never create an account or install browser plugins. They visit your project's unique link with a passcode for the form security, type their feedback, attach an optional screenshot, and submit in seconds.
               </p>
             </div>
 
@@ -421,19 +422,25 @@ export default function Home() {
           <p className="text-slate-400 text-sm sm:text-base mt-3 leading-relaxed">
             Set up your agency console in under two minutes and send your first client link today.
           </p>
-          <div className="mt-8 flex justify-center">
+          <div className="mt-8 flex flex-col sm:flex-row justify-center items-center gap-3.5">
             <Link
               href="/login"
-              className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold px-8 py-3.5 rounded-xl shadow-lg shadow-indigo-600/30 transition text-sm sm:text-base"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold px-8 py-3.5 rounded-xl shadow-lg shadow-indigo-600/30 transition text-sm sm:text-base"
             >
               <span>Get Started Now</span>
               <ArrowRight className="w-4 h-4" />
+            </Link>
+            <Link
+              href="/contact"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 font-semibold px-7 py-3.5 rounded-xl transition text-sm sm:text-base"
+            >
+              <span>Contact Us</span>
             </Link>
           </div>
         </div>
       </section>
 
-      {/* Compliant Footer with Legal Navigation */}
+      {/* Compliant Footer with Legal & Contact Navigation */}
       <footer className="py-10 text-xs text-slate-400 bg-slate-950 border-t border-slate-800">
         <div className="max-w-6xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
@@ -441,12 +448,18 @@ export default function Home() {
             <span>&copy; {new Date().getFullYear()} BeYonD Corp. All rights reserved.</span>
           </div>
 
-          <div className="flex items-center gap-6">
+          <div className="flex flex-wrap items-center gap-6">
+            <Link href="/contact" className="hover:text-slate-200 transition underline underline-offset-4">
+              Contact Us
+            </Link>
             <Link href="/terms" className="hover:text-slate-200 transition underline underline-offset-4">
               Terms of Service
             </Link>
             <Link href="/privacy" className="hover:text-slate-200 transition underline underline-offset-4">
               Privacy Policy
+            </Link>
+            <Link href="/eula" className="hover:text-slate-200 transition underline underline-offset-4">
+              EULA
             </Link>
           </div>
         </div>
