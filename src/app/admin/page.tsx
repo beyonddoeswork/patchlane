@@ -190,7 +190,7 @@ function ContactInboxSection() {
                 <div className="flex items-center gap-2">
                   <a
                     href={`mailto:${msg.email}?subject=${encodeURIComponent(
-                      `Re: ${msg.topic} — Patchlane`
+                      `Re: ${msg.topic} — Patchlanee`
                     )}`}
                     className="inline-flex items-center gap-1 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg transition"
                   >
@@ -279,7 +279,7 @@ export default function AdminPage() {
         <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <Link href="/" className="font-black text-2xl tracking-tight text-slate-900">
-              Patchlane<span className="text-indigo-600">.</span>
+              Patchlanee<span className="text-indigo-600">.</span>
             </Link>
             <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider bg-slate-900 text-white px-2.5 py-0.5 rounded-full">
               <ShieldCheck className="w-3 h-3 text-indigo-400" />
@@ -340,7 +340,7 @@ export default function AdminPage() {
                 <div>
                   <h2 className="text-base font-bold text-slate-900">Registered Agencies</h2>
                   <p className="text-xs text-slate-500">
-                    Active workspaces and owner accounts on Patchlane
+                    Active workspaces and owner accounts on Patchlanee
                   </p>
                 </div>
               </div>

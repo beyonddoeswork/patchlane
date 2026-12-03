@@ -89,7 +89,7 @@ export default function AdminDashboard() {
           </div>
           <h2 className="text-xl font-bold text-slate-900 mb-2">Access Restricted</h2>
           <p className="text-xs text-slate-600 leading-relaxed mb-6">
-            Your account (<strong className="text-slate-800">{user?.email}</strong>) does not have Super Admin permissions to access Patchlane Website Operations.
+            Your account (<strong className="text-slate-800">{user?.email}</strong>) does not have Super Admin permissions to access Patchlanee Website Operations.
           </p>
           <Link
             href="/dashboard"
@@ -168,7 +168,7 @@ export default function AdminDashboard() {
             <div className="h-4 w-px bg-slate-200" />
             <div className="flex items-center gap-2">
               <span className="font-black text-xl text-slate-900 tracking-tight">
-                Patchlane<span className="text-indigo-600">.</span>
+                Patchlanee<span className="text-indigo-600">.</span>
               </span>
               <span className="text-[10px] uppercase tracking-wider font-extrabold bg-indigo-50 text-indigo-700 border border-indigo-200 px-2 py-0.5 rounded-md">
                 Super Admin

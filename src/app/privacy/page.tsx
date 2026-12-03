@@ -12,7 +12,7 @@ export default function PrivacyPage() {
       <header className="bg-white border-b border-slate-200 px-6 py-4 sticky top-0 z-20">
         <div className="max-w-4xl mx-auto flex items-center justify-between">
           <Link href="/" className="font-black text-xl tracking-tight text-slate-900">
-            Patchlane<span className="text-indigo-600">.</span>
+            Patchlanee<span className="text-indigo-600">.</span>
           </Link>
           <Link href="/" className="text-xs font-semibold text-slate-500 hover:text-slate-900 flex items-center gap-1.5 transition">
             <ArrowLeft className="w-3.5 h-3.5" />
@@ -37,7 +37,7 @@ export default function PrivacyPage() {
               <Eye className="w-4 h-4 text-indigo-600" />
               1. Information We Collect
             </h2>
-            <p>Patchlane collects only data necessary to fulfill its bug tracking and developer triage service:</p>
+            <p>Patchlanee collects only data necessary to fulfill its bug tracking and developer triage service:</p>
             <ul className="list-disc pl-5 space-y-1.5">
               <li><strong>Account Credentials</strong>: Email addresses, display names, job titles, and avatar preferences stored in Firebase Authentication and MongoDB.</li>
               <li><strong>Silent Client Diagnostics (Auto-Captured)</strong>: When a client opens a bug report URL (<code>/report/[slug]</code>), the browser captures screen resolution, window viewport dimensions, device operating system, language, and user-agent details strictly to assist developers in reproducing issues.</li>
@@ -52,7 +52,7 @@ export default function PrivacyPage() {
               2. How We Use and Process Your Information
             </h2>
             <ul className="list-disc pl-5 space-y-1.5">
-              <li>To provide, maintain, and secure the Patchlane platform.</li>
+              <li>To provide, maintain, and secure the Patchlanee platform.</li>
               <li>To send automated transactional notification emails via Google SMTP (invitations, credentials, removal notices, receipt confirmations).</li>
               <li>To prevent unauthorized access and maintain project-level access controls.</li>
             </ul>
@@ -67,7 +67,7 @@ export default function PrivacyPage() {
               3. Automated Account Deletion & Data Retention
             </h2>
             <p>
-              In compliance with the GDPR Principle of Data Minimization, when an agency lead removes a developer from a project workspace and the developer has no remaining project assignments anywhere on the platform, Patchlane automatically purges their Firebase Authentication user record and login credentials.
+              In compliance with the GDPR Principle of Data Minimization, when an agency lead removes a developer from a project workspace and the developer has no remaining project assignments anywhere on the platform, Patchlanee automatically purges their Firebase Authentication user record and login credentials.
             </p>
             <p>
               When a project is deleted by its owner, all linked ticket records, screenshots, and chat messages are permanently deleted from MongoDB Atlas.
@@ -83,7 +83,7 @@ export default function PrivacyPage() {
             <ul className="list-disc pl-5 space-y-1.5">
               <li><strong>Right of Access & Portability</strong>: You may export all project reports in machine-readable Markdown format at any time using the "Export Report" tool.</li>
               <li><strong>Right to Rectification</strong>: You can update your display name and title directly inside your profile settings.</li>
-              <li><strong>Right to Erasure ("Right to be Forgotten")</strong>: Project owners may delete projects and request complete account purging by emailing patchlanee@gmail.com.</li>
+              <li><strong>Right to Erasure ("Right to be Forgotten")</strong>: Project owners may delete projects and request complete account purging by emailing Patchlaneee@gmail.com.</li>
             </ul>
           </section>
 
@@ -91,7 +91,7 @@ export default function PrivacyPage() {
             <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
               5. Third-Party Sub-Processors
             </h2>
-            <p>Patchlane utilizes trusted enterprise cloud infrastructure:</p>
+            <p>Patchlanee utilizes trusted enterprise cloud infrastructure:</p>
             <ul className="list-disc pl-5 space-y-1.5">
               <li><strong>Vercel Inc.</strong>: Application hosting and edge serverless execution.</li>
               <li><strong>MongoDB Atlas</strong>: Database storage with encryption at rest and in transit.</li>
@@ -101,7 +101,7 @@ export default function PrivacyPage() {
 
           <section className="border-t border-slate-100 pt-6">
             <p className="text-[11px] text-slate-400">
-              For privacy requests or inquiries, reach out to our privacy officer at <span className="font-mono text-indigo-600">patchlanee@gmail.com</span>.
+              For privacy requests or inquiries, reach out to our privacy officer at <span className="font-mono text-indigo-600">Patchlaneee@gmail.com</span>.
             </p>
           </section>
         </div>

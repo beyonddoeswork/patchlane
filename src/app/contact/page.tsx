@@ -58,7 +58,7 @@ export default function ContactPage() {
       <header className="border-b border-slate-200/80 bg-white/80 backdrop-blur-md sticky top-0 z-10">
         <div className="max-w-5xl mx-auto px-6 h-16 flex items-center justify-between">
           <Link href="/" className="font-black text-2xl tracking-tight text-slate-900">
-            Patchlane<span className="text-indigo-600">.</span>
+            Patchlanee<span className="text-indigo-600">.</span>
           </Link>
           <Link
             href="/"
@@ -79,7 +79,7 @@ export default function ContactPage() {
                 Get in Touch
               </span>
               <h1 className="text-3xl font-black tracking-tight text-slate-900 mt-3">
-                Talk to the Patchlane team.
+                Talk to the Patchlanee team.
               </h1>
               <p className="text-sm text-slate-600 mt-2 leading-relaxed">
                 Have questions about agency workspaces, client scope sign-offs, or custom enterprise onboarding? Drop us a note and we will get back to you promptly.
@@ -93,7 +93,7 @@ export default function ContactPage() {
                 </div>
                 <div>
                   <h3 className="text-xs font-bold text-slate-900">Direct Support Email</h3>
-                  <p className="text-xs text-slate-500 mt-0.5">patchlanee@gmail.com</p>
+                  <p className="text-xs text-slate-500 mt-0.5">Patchlaneee@gmail.com</p>
                 </div>
               </div>
 
@@ -260,7 +260,7 @@ export default function ContactPage() {
       {/* Footer Links */}
       <footer className="border-t border-slate-200 bg-white mt-12">
         <div className="max-w-5xl mx-auto px-6 py-6 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500">
-          <span>© {new Date().getFullYear()} Patchlane. All rights reserved.</span>
+          <span>© {new Date().getFullYear()} Patchlanee. All rights reserved.</span>
           <div className="flex items-center gap-5">
             <Link href="/privacy" className="hover:text-slate-900 transition">
               Privacy Policy

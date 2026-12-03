@@ -64,7 +64,7 @@ export async function sendDeveloperInviteEmail({
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 32px 24px; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px;">
       <div style="margin-bottom: 24px;">
         <span style="font-size: 24px; font-weight: 900; color: #0f172a; letter-spacing: -0.03em;">
-          Patchlane<span style="color: #4f46e5;">.</span>
+          Patchlanee<span style="color: #4f46e5;">.</span>
         </span>
       </div>
 
@@ -94,7 +94,7 @@ export async function sendDeveloperInviteEmail({
         `
           : `
         <p style="font-size: 14px; color: #475569; margin-bottom: 24px;">
-          You already have an existing Patchlane account. Log in with your standard credentials to access this new workspace.
+          You already have an existing Patchlanee account. Log in with your standard credentials to access this new workspace.
         </p>
         `
       }
@@ -112,9 +112,9 @@ export async function sendDeveloperInviteEmail({
   `;
 
   await transporter.sendMail({
-    from: `"Patchlane" <${process.env.SMTP_USER}>`,
+    from: `"Patchlanee" <${process.env.SMTP_USER}>`,
     to,
-    subject: `You've been invited to ${projectName} on Patchlane`,
+    subject: `You've been invited to ${projectName} on Patchlanee`,
     html: htmlContent,
   });
 }
@@ -139,7 +139,7 @@ export async function sendDeveloperRemovalEmail({
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 32px 24px; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px;">
       <div style="margin-bottom: 24px;">
         <span style="font-size: 24px; font-weight: 900; color: #0f172a; letter-spacing: -0.03em;">
-          Patchlane<span style="color: #4f46e5;">.</span>
+          Patchlanee<span style="color: #4f46e5;">.</span>
         </span>
       </div>
 
@@ -167,7 +167,7 @@ export async function sendDeveloperRemovalEmail({
   `;
 
   await transporter.sendMail({
-    from: `"Patchlane" <${process.env.SMTP_USER}>`,
+    from: `"Patchlanee" <${process.env.SMTP_USER}>`,
     to,
     subject: `Access revoked for project: ${projectName}`,
     html: htmlContent,
@@ -194,7 +194,7 @@ export async function sendClientReportConfirmationEmail({
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 32px 24px; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px;">
       <div style="margin-bottom: 24px;">
         <span style="font-size: 24px; font-weight: 900; color: #0f172a; letter-spacing: -0.03em;">
-          Patchlane<span style="color: #4f46e5;">.</span>
+          Patchlanee<span style="color: #4f46e5;">.</span>
         </span>
       </div>
 
@@ -221,13 +221,13 @@ export async function sendClientReportConfirmationEmail({
       </p>
 
       <p style="font-size: 12px; color: #94a3b8; line-height: 1.5; margin: 0; border-top: 1px solid #f1f5f9; padding-top: 16px;">
-        Automated notification sent via Patchlane on behalf of the engineering team.
+        Automated notification sent via Patchlanee on behalf of the engineering team.
       </p>
     </div>
   `;
 
   await transporter.sendMail({
-    from: `"Patchlane Support" <${process.env.SMTP_USER}>`,
+    from: `"Patchlanee Support" <${process.env.SMTP_USER}>`,
     to,
     subject: `Request Received: ${summary}`,
     html: htmlContent,
@@ -258,7 +258,7 @@ export async function sendPasswordResetNoticeEmail({
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 32px 24px; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px;">
       <div style="margin-bottom: 24px;">
         <span style="font-size: 24px; font-weight: 900; color: #0f172a; letter-spacing: -0.03em;">
-          Patchlane<span style="color: #4f46e5;">.</span>
+          Patchlanee<span style="color: #4f46e5;">.</span>
         </span>
       </div>
 
@@ -313,9 +313,9 @@ export async function sendPasswordResetNoticeEmail({
   `;
 
   await transporter.sendMail({
-    from: `"Patchlane Security" <${process.env.SMTP_USER}>`,
+    from: `"Patchlanee Security" <${process.env.SMTP_USER}>`,
     to,
-    subject: `Password Reset Notice: Patchlane Account`,
+    subject: `Password Reset Notice: Patchlanee Account`,
     html: htmlContent,
   });
 }
@@ -355,7 +355,7 @@ export async function sendScopeApprovalRequestEmail({
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 580px; margin: 0 auto; padding: 32px 24px; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px;">
       <div style="margin-bottom: 24px;">
         <span style="font-size: 24px; font-weight: 900; color: #0f172a; letter-spacing: -0.03em;">
-          Patchlane<span style="color: #4f46e5;">.</span>
+          Patchlanee<span style="color: #4f46e5;">.</span>
         </span>
       </div>
 
@@ -425,7 +425,7 @@ export async function sendScopeApprovalRequestEmail({
   `;
 
   await transporter.sendMail({
-    from: `"Patchlane Workspaces" <${process.env.SMTP_USER}>`,
+    from: `"Patchlanee Workspaces" <${process.env.SMTP_USER}>`,
     to,
     subject: `[Approval Required] Scope Expansion for ${projectName}: ${ticketSummary}`,
     html: htmlContent,
@@ -465,7 +465,7 @@ export async function sendScopeApprovedConfirmationEmail({
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 580px; margin: 0 auto; padding: 32px 24px; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px;">
       <div style="margin-bottom: 24px;">
         <span style="font-size: 24px; font-weight: 900; color: #0f172a; letter-spacing: -0.03em;">
-          Patchlane<span style="color: #4f46e5;">.</span>
+          Patchlanee<span style="color: #4f46e5;">.</span>
         </span>
       </div>
 
@@ -506,7 +506,7 @@ export async function sendScopeApprovedConfirmationEmail({
   `;
 
   await transporter.sendMail({
-    from: `"Patchlane Compliance" <${process.env.SMTP_USER}>`,
+    from: `"Patchlanee Compliance" <${process.env.SMTP_USER}>`,
     to,
     subject: `[Signed Scope Receipt] ${projectName}: ${ticketSummary}`,
     html: htmlContent,

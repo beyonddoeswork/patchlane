@@ -77,7 +77,7 @@ export default function ClientReportPage() {
 
         setProjectName(data.projectName || projectId);
 
-        const savedCode = sessionStorage.getItem(`patchlane_code_${projectId}`);
+        const savedCode = sessionStorage.getItem(`Patchlanee_code_${projectId}`);
         if (savedCode) {
           const verifyRes = await fetch(
             `/api/projects?verifySlug=${encodeURIComponent(projectId)}&code=${encodeURIComponent(savedCode)}`,
@@ -88,7 +88,7 @@ export default function ClientReportPage() {
             setVerifiedCode(savedCode);
             setIsUnlocked(true);
           } else {
-            sessionStorage.removeItem(`patchlane_code_${projectId}`);
+            sessionStorage.removeItem(`Patchlanee_code_${projectId}`);
             setIsUnlocked(false);
           }
         }
@@ -120,7 +120,7 @@ export default function ClientReportPage() {
         return;
       }
 
-      sessionStorage.setItem(`patchlane_code_${projectId}`, cleanCode);
+      sessionStorage.setItem(`Patchlanee_code_${projectId}`, cleanCode);
       setVerifiedCode(cleanCode);
       setIsUnlocked(true);
     } catch {
@@ -132,7 +132,7 @@ export default function ClientReportPage() {
 
   const handleLockPortal = () => {
     if (projectId) {
-      sessionStorage.removeItem(`patchlane_code_${projectId}`);
+      sessionStorage.removeItem(`Patchlanee_code_${projectId}`);
     }
     setIsUnlocked(false);
     setVerifiedCode("");
@@ -324,7 +324,7 @@ export default function ClientReportPage() {
     <main className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4 sm:p-6">
       <div className="max-w-xl w-full flex items-center justify-between mb-3 px-1">
         <span className="font-black text-lg tracking-tight text-slate-900">
-          Patchlane<span className="text-indigo-600">.</span>
+          Patchlanee<span className="text-indigo-600">.</span>
         </span>
         <div className="flex items-center gap-2">
           <button

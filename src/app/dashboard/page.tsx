@@ -651,7 +651,7 @@ export default function Dashboard() {
   if (loading || !user) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <p className="text-sm text-slate-500 animate-pulse">Loading Patchlane Console...</p>
+        <p className="text-sm text-slate-500 animate-pulse">Loading Patchlanee Console...</p>
       </div>
     );
   }
@@ -664,7 +664,7 @@ export default function Dashboard() {
       <header className="bg-white border-b border-slate-200 px-6 py-3.5 flex items-center justify-between sticky top-0 z-30">
         <div className="flex items-center gap-4">
           <Link href="/" className="font-black text-2xl tracking-tight text-slate-900" title="Return to Home">
-            Patchlane<span className="text-indigo-600">.</span>
+            Patchlanee<span className="text-indigo-600">.</span>
           </Link>
 
           <div className="h-5 w-px bg-slate-200 hidden sm:block" />

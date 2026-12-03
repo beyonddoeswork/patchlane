@@ -124,7 +124,7 @@ export default function ClientStatusBoardPage() {
           <div>
             <div className="flex items-center gap-2">
               <span className="font-black text-2xl tracking-tight text-slate-900">
-                Patchlane<span className="text-indigo-600">.</span>
+                Patchlanee<span className="text-indigo-600">.</span>
               </span>
               <span className="text-[10px] font-bold uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-200 px-2 py-0.5 rounded-full">
                 Live Status & Billing

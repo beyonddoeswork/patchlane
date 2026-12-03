@@ -1,7 +1,7 @@
 import { MongoClient, Db } from "mongodb";
 
 const uri = process.env.MONGODB_URI;
-const dbName = process.env.MONGODB_DB || "Patchlane";
+const dbName = process.env.MONGODB_DB || "Patchlanee";
 
 let cachedClient: MongoClient | null = null;
 let cachedDb: Db | null = null;

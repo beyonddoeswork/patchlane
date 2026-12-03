@@ -22,7 +22,7 @@ export default function Home() {
       <header className="sticky top-0 z-40 bg-white/80 backdrop-blur-md border-b border-slate-200/80 px-6 sm:px-8 py-4">
         <div className="max-w-6xl mx-auto flex justify-between items-center">
           <Link href="/" className="font-black text-2xl tracking-tight text-slate-900 flex items-center">
-            Patchlane<span className="text-indigo-600">.</span>
+            Patchlaneee<span className="text-indigo-600">.</span>
           </Link>
           <div className="flex gap-4 sm:gap-6 items-center">
             <Link
@@ -99,7 +99,7 @@ export default function Home() {
               <span className="w-3 h-3 rounded-full bg-emerald-500/80 inline-block" />
             </div>
             <span className="bg-slate-900 border border-slate-800 px-4 py-1 rounded-md text-[11px] text-slate-300">
-              Patchlane.app/dashboard
+              Patchlanee.app/dashboard
             </span>
             <span className="text-[11px] text-indigo-400 font-sans font-semibold">Live Console</span>
           </div>
@@ -210,7 +210,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* The Pain: Before Patchlane vs With Patchlane */}
+      {/* The Pain: Before Patchlanee vs With Patchlanee */}
       <section className="max-w-5xl mx-auto px-6 py-20">
         <div className="text-center mb-14">
           <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-950 tracking-tight">
@@ -226,7 +226,7 @@ export default function Home() {
           <div className="bg-rose-50/50 border border-rose-200/80 rounded-2xl p-6 sm:p-8">
             <div className="flex items-center gap-2 text-rose-700 font-bold text-sm uppercase tracking-wider mb-4">
               <X className="w-4 h-4" />
-              <span>Without Patchlane</span>
+              <span>Without Patchlanee</span>
             </div>
             <ul className="space-y-4 text-xs sm:text-sm text-slate-700">
               <li className="flex items-start gap-2.5">
@@ -248,11 +248,11 @@ export default function Home() {
             </ul>
           </div>
 
-          {/* Patchlane Way */}
+          {/* Patchlanee Way */}
           <div className="bg-indigo-50/50 border border-indigo-200/80 rounded-2xl p-6 sm:p-8">
             <div className="flex items-center gap-2 text-indigo-700 font-bold text-sm uppercase tracking-wider mb-4">
               <Check className="w-4 h-4" />
-              <span>With Patchlane</span>
+              <span>With Patchlanee</span>
             </div>
             <ul className="space-y-4 text-xs sm:text-sm text-slate-700">
               <li className="flex items-start gap-2.5">
@@ -305,7 +305,7 @@ export default function Home() {
               </div>
               <h3 className="font-bold text-base text-slate-900 mb-2">Client Logs Issues Directly</h3>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                The client opens the page with zero account setup. Patchlane collects structured context and attaches screen diagnostics automatically.
+                The client opens the page with zero account setup. Patchlanee collects structured context and attaches screen diagnostics automatically.
               </p>
             </div>
 
@@ -444,7 +444,7 @@ export default function Home() {
       <footer className="py-10 text-xs text-slate-400 bg-slate-950 border-t border-slate-800">
         <div className="max-w-6xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
-            <span className="font-bold text-slate-200">Patchlane.</span>
+            <span className="font-bold text-slate-200">Patchlanee.</span>
             <span>&copy; {new Date().getFullYear()} BeYonD Corp. All rights reserved.</span>
           </div>
 

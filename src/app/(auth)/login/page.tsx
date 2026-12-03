@@ -102,7 +102,7 @@ export default function LoginPage() {
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <Link href="/" className="font-black text-3xl tracking-tight text-slate-900 inline-block mb-3">
-            Patchlane<span className="text-indigo-600">.</span>
+            Patchlanee<span className="text-indigo-600">.</span>
           </Link>
           <h2 className="text-xl font-bold text-slate-900">
             {activeTab === "signin" ? "Sign in to Agency Console" : "Register Your Web Agency"}
@@ -283,7 +283,7 @@ export default function LoginPage() {
         <div className="text-center mt-6">
           <Link href="/" className="text-xs text-slate-500 hover:text-slate-800 inline-flex items-center gap-1.5 transition">
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to Patchlane Home</span>
+            <span>Back to Patchlanee Home</span>
           </Link>
         </div>
       </div>

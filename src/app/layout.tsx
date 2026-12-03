@@ -6,7 +6,7 @@ import { AuthProvider } from "@/context/AuthContext";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Patchlane. | Client Feedback & Bug Reproduction",
+  title: "Patchlaneee. | Client Feedback & Bug Reproduction",
   description: "Frictionless bug reporting and scope management for modern web agencies.",
   icons: {
     icon: "/favicon.ico?v=3",

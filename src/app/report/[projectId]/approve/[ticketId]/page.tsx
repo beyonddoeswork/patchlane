@@ -120,7 +120,7 @@ export default function ClientScopeSignOffPage() {
       <div className="w-full max-w-xl">
         <div className="flex items-center justify-between mb-6">
           <Link href="/" className="font-black text-2xl tracking-tight text-slate-900">
-            Patchlane<span className="text-indigo-600">.</span>
+            Patchlanee<span className="text-indigo-600">.</span>
           </Link>
           <Link
             href={`/report/${projectSlug}/status`}
