@@ -149,7 +149,7 @@ export default function EULAPage() {
 
           <section className="border-t border-slate-100 pt-6">
             <p className="text-[11px] text-slate-400">
-              For legal inquiries regarding this End User License Agreement, contact: <span className="font-mono text-indigo-600">legal@patchlane.app</span>.
+              For legal inquiries regarding this End User License Agreement, contact: <span className="font-mono text-indigo-600">patchlanee@gmail.com</span>.
             </p>
           </section>
         </div>

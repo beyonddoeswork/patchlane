@@ -93,7 +93,7 @@ export default function ContactPage() {
                 </div>
                 <div>
                   <h3 className="text-xs font-bold text-slate-900">Direct Support Email</h3>
-                  <p className="text-xs text-slate-500 mt-0.5">support@patchlane.app</p>
+                  <p className="text-xs text-slate-500 mt-0.5">patchlanee@gmail.com</p>
                 </div>
               </div>
 
