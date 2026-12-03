@@ -22,7 +22,7 @@ export default function Home() {
       <header className="sticky top-0 z-40 bg-white/80 backdrop-blur-md border-b border-slate-200/80 px-6 sm:px-8 py-4">
         <div className="max-w-6xl mx-auto flex justify-between items-center">
           <Link href="/" className="font-black text-2xl tracking-tight text-slate-900 flex items-center">
-            Patchlaneee<span className="text-indigo-600">.</span>
+            Patchlanee<span className="text-indigo-600">.</span>
           </Link>
           <div className="flex gap-4 sm:gap-6 items-center">
             <Link
