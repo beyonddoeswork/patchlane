@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   title: "TrussQA. | Client Feedback & Bug Reproduction",
   description: "Frictionless bug reporting and scope management for modern web agencies.",
   icons: {
-    icon: "/favicon.ico?v=3",
+    icon: "/favicon1.ico?v=3",
   },
 };
 
