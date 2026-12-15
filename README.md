@@ -1,4 +1,4 @@
-# Patchlanee.
+# TrussQA.
 
 > **Modern, zero-friction client feedback and bug triage platform for web agencies.**  
 > Turn vague client messages into structured tickets with auto-captured device diagnostics, automated developer onboarding, and a clear distinction between warranty defects and billable scope creep[cite: 5].
@@ -36,7 +36,7 @@
 
 ```text
 ├── public/
-│   └── favicon.ico                   # Patchlanee. brand favicon
+│   └── favicon.ico                   # TrussQA. brand favicon
 ├── src/
 │   ├── app/
 │   │   ├── admin/
@@ -82,7 +82,7 @@ Create a `.env.local` file in the root directory:
 
 ```env
 # 1. MongoDB Connection
-MONGODB_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/?appName=Patchlanee
+MONGODB_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/?appName=TrussQA
 
 # 2. Firebase Client SDK (Frontend)
 NEXT_PUBLIC_FIREBASE_API_KEY=AIzaSy...
@@ -102,7 +102,7 @@ SMTP_HOST=smtp.gmail.com
 SMTP_PORT=465
 SMTP_USER=your-email@gmail.com
 SMTP_PASSWORD=abcdefghijklmnop     # 16-character Google App Password (no spaces)
-SMTP_FROM="Patchlanee <your-email@gmail.com>"
+SMTP_FROM="TrussQA <your-email@gmail.com>"
 
 # 5. Application URL
 NEXT_PUBLIC_APP_URL=http://localhost:3000
@@ -124,7 +124,7 @@ NEXT_PUBLIC_SUPER_ADMIN_EMAILS=your-email@gmail.com
 1. The agency shares the project URL with the client[cite: 1].
 2. The client opens the link without needing any login or account[cite: 5].
 3. The form automatically logs the client's screen resolution, viewport dimensions, language, and operating system in the background[cite: 1, 5].
-4. If the client enters an email address, **Patchlanee** automatically triggers a confirmation email informing them the developers have received the ticket.
+4. If the client enters an email address, **TrussQA** automatically triggers a confirmation email informing them the developers have received the ticket.
 
 ### 3. Developer Assignment & Automated Account Provisioning
 1. The project owner clicks **"Add Developer"** on the dashboard[cite: 1].
@@ -151,8 +151,8 @@ NEXT_PUBLIC_SUPER_ADMIN_EMAILS=your-email@gmail.com
 
 1. **Clone the repository**:
    ```bash
-   git clone [https://github.com/your-username/Patchlanee.git](https://github.com/your-username/Patchlanee.git)
-   cd Patchlanee
+   git clone [https://github.com/your-username/TrussQA.git](https://github.com/your-username/TrussQA.git)
+   cd TrussQA
    ```
 
 2. **Install dependencies**:
