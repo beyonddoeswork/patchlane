@@ -5,7 +5,10 @@ import { sendPasswordResetNoticeEmail } from "@/lib/mail";
 
 function getAdminAuth() {
   if (!getApps().length) {
-    const privateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, "\n");
+    const privateKey = process.env.FIREBASE_PRIVATE_KEY
+      ?.replace(/^"|"$/g, "")
+      .replace(/\\n/g, "\n");
+
     if (
       process.env.FIREBASE_PROJECT_ID &&
       process.env.FIREBASE_CLIENT_EMAIL &&
@@ -50,7 +53,6 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ success: true });
   } catch (err: any) {
-    // Return success even when user-not-found to avoid leaking registered emails
     if (err?.code === "auth/user-not-found") {
       return NextResponse.json({ success: true });
     }
