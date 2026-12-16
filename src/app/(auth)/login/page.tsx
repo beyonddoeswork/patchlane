@@ -4,13 +4,19 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
-import { 
-  sendPasswordResetEmail, 
-  createUserWithEmailAndPassword 
-} from "firebase/auth";
+import { createUserWithEmailAndPassword } from "firebase/auth";
 import { auth } from "@/lib/firebase";
-import { ArrowLeft, KeyRound, Mail, Lock, CheckCircle2, AlertCircle, Building2, User } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import {
+  ArrowLeft,
+  KeyRound,
+  Mail,
+  Lock,
+  CheckCircle2,
+  AlertCircle,
+  Building2,
+  User,
+} from "lucide-react";
+import { motion } from "framer-motion";
 
 export default function LoginPage() {
   const [activeTab, setActiveTab] = useState<"signin" | "register">("signin");
@@ -81,19 +87,21 @@ export default function LoginPage() {
     setResetErrorMsg("");
 
     try {
-      // Calling sendPasswordResetEmail without restrictive actionCodeSettings
-      // prevents the 'auth/unauthorized-continue-uri' error.
-      await sendPasswordResetEmail(auth, resetEmail.trim());
+      const res = await fetch("/api/auth/forgot-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: resetEmail.trim() }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to dispatch reset email.");
+      }
+
       setResetStatus("success");
     } catch (err: any) {
       setResetStatus("error");
-      if (err.code === "auth/user-not-found") {
-        setResetErrorMsg("No account found with this email.");
-      } else if (err.code === "auth/invalid-email") {
-        setResetErrorMsg("Please enter a valid email address.");
-      } else {
-        setResetErrorMsg(err.message || "Failed to dispatch reset email.");
-      }
+      setResetErrorMsg(err.message || "Failed to dispatch reset email.");
     }
   };
 
@@ -254,6 +262,7 @@ export default function LoginPage() {
               <p className="text-xs text-slate-400">
                 New agency?{" "}
                 <button
+                  type="button"
                   onClick={() => {
                     setActiveTab("register");
                     setError("");
@@ -267,6 +276,7 @@ export default function LoginPage() {
               <p className="text-xs text-slate-400">
                 Already registered?{" "}
                 <button
+                  type="button"
                   onClick={() => {
                     setActiveTab("signin");
                     setError("");
@@ -291,7 +301,11 @@ export default function LoginPage() {
       {/* Forgot Password Modal */}
       {showForgotModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
-          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="bg-white rounded-xl max-w-sm w-full p-6 shadow-xl border border-slate-200">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="bg-white rounded-xl max-w-sm w-full p-6 shadow-xl border border-slate-200"
+          >
             <div className="flex items-center gap-2 mb-2">
               <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
                 <KeyRound className="w-4 h-4" />
@@ -304,7 +318,7 @@ export default function LoginPage() {
                 <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs p-3 rounded-lg flex items-start gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                   <span>
-                    A password reset link has been dispatched to <strong>{resetEmail}</strong>. Check your inbox and spam folder.
+                    If an account exists for <strong>{resetEmail}</strong>, a password reset link has been dispatched. Check your inbox and spam folder.
                   </span>
                 </div>
                 <button
