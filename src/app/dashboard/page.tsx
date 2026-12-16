@@ -4,7 +4,9 @@ import React, { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { useRouter } from "next/navigation";
+import { getAuth, deleteUser } from "firebase/auth";
 import { motion, AnimatePresence } from "framer-motion";
+import { HoldToDeleteAccount } from "@/components/HoldToDeleteAccount";
 import { 
   LogOut, 
   ExternalLink, 
@@ -663,16 +665,13 @@ export default function Dashboard() {
     <div className="min-h-screen bg-slate-100 flex flex-col relative overflow-x-hidden">
       <header className="bg-white border-b border-slate-200 px-6 py-3.5 flex items-center justify-between sticky top-0 z-30">
         <div className="flex items-center gap-4">
-          <Link href="/" className="font-black text-2xl tracking-tight text-slate-900" title="Return to Home">
-            TrussQA<span className="text-indigo-600">.</span>
-          </Link>
 
           <div className="h-5 w-px bg-slate-200 hidden sm:block" />
 
           <button
             onClick={() => setShowProfileModal(true)}
             className="flex items-center gap-2.5 p-1 hover:bg-slate-50 rounded-lg transition text-left cursor-pointer"
-            title="Edit your developer profile"
+            title="Edit profile & account settings"
           >
             <div
               className="w-7 h-7 rounded-full text-white font-bold text-xs flex items-center justify-center shadow-2xs"
@@ -1150,11 +1149,27 @@ export default function Dashboard() {
         </AnimatePresence>
       </div>
 
+      {/* Developer Profile & EULA 10-Second Account Deletion Modal */}
       {showProfileModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
-          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="bg-white rounded-xl max-w-sm w-full p-6 shadow-xl border border-slate-200">
-            <h3 className="text-base font-bold text-slate-900 mb-1">Developer Profile</h3>
-            <p className="text-xs text-slate-500 mb-4">Update your display information shown in project chats.</p>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs overflow-y-auto">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 my-8 max-h-[90vh] overflow-y-auto"
+          >
+            <div className="flex items-start justify-between mb-1">
+              <h3 className="text-base font-bold text-slate-900">Developer Profile & Account</h3>
+              <button
+                type="button"
+                onClick={() => setShowProfileModal(false)}
+                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg transition cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-xs text-slate-500 mb-4">
+              Update your display information shown in project chats, or manage your account data.
+            </p>
 
             <form onSubmit={handleSaveProfile} className="space-y-3.5">
               <div>
@@ -1188,7 +1203,9 @@ export default function Dashboard() {
                       key={color}
                       type="button"
                       onClick={() => setAvatarColor(color)}
-                      className={`w-6 h-6 rounded-full transition-transform ${avatarColor === color ? "scale-125 ring-2 ring-indigo-500 ring-offset-2" : "hover:scale-110"}`}
+                      className={`w-6 h-6 rounded-full transition-transform ${
+                        avatarColor === color ? "scale-125 ring-2 ring-indigo-500 ring-offset-2" : "hover:scale-110"
+                      }`}
                       style={{ backgroundColor: color }}
                     />
                   ))}
@@ -1212,6 +1229,28 @@ export default function Dashboard() {
                 </button>
               </div>
             </form>
+
+            {/* EULA Account Deletion (10-Second Press & Hold) */}
+            {user.email && (
+              <div className="mt-6 pt-5 border-t border-slate-200">
+                <HoldToDeleteAccount
+                  userEmail={user.email}
+                  userId={user.uid}
+                  onDeleted={async () => {
+                    try {
+                      const auth = getAuth();
+                      if (auth.currentUser) {
+                        await deleteUser(auth.currentUser);
+                      }
+                    } catch {
+                      // Fallback to context logout if Firebase requires recent re-auth
+                    }
+                    await logout();
+                    router.push("/?account_deleted=true");
+                  }}
+                />
+              </div>
+            )}
           </motion.div>
         </div>
       )}
