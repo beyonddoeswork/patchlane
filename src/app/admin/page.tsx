@@ -17,6 +17,12 @@ import {
   FolderKanban,
   Users,
   AlertCircle,
+  KeyRound,
+  ExternalLink,
+  Search,
+  FileCheck,
+  Palette,
+  DollarSign,
 } from "lucide-react";
 
 interface ContactMessage {
@@ -30,15 +36,47 @@ interface ContactMessage {
 }
 
 interface CompanyRecord {
-  id?: string;
-  _id?: string;
-  name?: string;
-  companyName?: string;
-  ownerEmail?: string;
-  email?: string;
-  projectCount?: number;
-  projectsCount?: number;
+  id: string;
+  agencyName: string;
+  email: string;
+  phone?: string;
+  plan?: string;
+  projectCount: number;
   createdAt?: string;
+}
+
+interface ProjectRecord {
+  id: string;
+  name: string;
+  slug: string;
+  ownerEmail: string;
+  accessCode?: string;
+  branding?: { agencyName?: string; logoUrl?: string; accentColor?: string } | null;
+  reportCount: number;
+  assignedDevelopers: { email: string; role: string }[];
+  createdAt?: string;
+}
+
+interface AuditLogRecord {
+  id: string;
+  projectId: string;
+  summary: string;
+  amount: number;
+  currency: string;
+  signerName: string;
+  signerEmail: string;
+  signedAt: string;
+  auditToken: string;
+}
+
+interface AdminStats {
+  totalAgencies: number;
+  totalProjects: number;
+  totalReports: number;
+  approvedScopeCount: number;
+  pendingScopeCount: number;
+  approvedInrTotal: number;
+  approvedUsdTotal: number;
 }
 
 function ContactInboxSection() {
@@ -202,7 +240,6 @@ function ContactInboxSection() {
                     type="button"
                     onClick={() => toggleReadStatus(msg)}
                     className="inline-flex items-center gap-1 text-xs font-medium bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 px-2.5 py-1.5 rounded-lg transition cursor-pointer"
-                    title={msg.status === "unread" ? "Mark as read" : "Mark as unread"}
                   >
                     {msg.status === "unread" ? (
                       <>
@@ -242,13 +279,26 @@ function ContactInboxSection() {
 export default function AdminPage() {
   const router = useRouter();
   const [companies, setCompanies] = useState<CompanyRecord[]>([]);
-  const [loadingCompanies, setLoadingCompanies] = useState(true);
-  const [companyError, setCompanyError] = useState("");
-  const [activeTab, setActiveTab] = useState<"inbox" | "workspaces">("inbox");
+  const [projects, setProjects] = useState<ProjectRecord[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AuditLogRecord[]>([]);
+  const [stats, setStats] = useState<AdminStats>({
+    totalAgencies: 0,
+    totalProjects: 0,
+    totalReports: 0,
+    approvedScopeCount: 0,
+    pendingScopeCount: 0,
+    approvedInrTotal: 0,
+    approvedUsdTotal: 0,
+  });
 
-  const fetchCompanies = async () => {
-    setLoadingCompanies(true);
-    setCompanyError("");
+  const [loadingData, setLoadingData] = useState(true);
+  const [dataError, setDataError] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [activeTab, setActiveTab] = useState<"inbox" | "projects" | "audit">("projects");
+
+  const fetchAdminData = async () => {
+    setLoadingData(true);
+    setDataError("");
     try {
       const res = await fetch("/api/admin/companies", { cache: "no-store" });
       if (res.status === 401 || res.status === 403) {
@@ -257,145 +307,474 @@ export default function AdminPage() {
       }
       const data = await res.json();
       if (res.ok) {
-        setCompanies(data.companies || data.agencies || []);
+        setCompanies(data.companies || []);
+        setProjects(data.projects || []);
+        setAuditLogs(data.auditLogs || []);
+        if (data.stats) setStats(data.stats);
       } else {
-        setCompanyError(data.error || "Unable to load workspace directory.");
+        setDataError(data.error || "Unable to load admin ops data.");
       }
     } catch {
-      setCompanyError("Network error while loading workspaces.");
+      setDataError("Network error while loading admin console.");
     } finally {
-      setLoadingCompanies(false);
+      setLoadingData(false);
     }
   };
 
   useEffect(() => {
-    fetchCompanies();
+    fetchAdminData();
   }, []);
+
+  const handleRegenCode = async (slug: string) => {
+    if (!confirm(`Regenerate access code for "${slug}"? The old code will stop working immediately.`)) return;
+    const res = await fetch("/api/admin/companies", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "regenerate_code", projectSlug: slug }),
+    });
+    const data = await res.json();
+    if (res.ok) {
+      setProjects((prev) =>
+        prev.map((p) => (p.slug === slug ? { ...p, accessCode: data.accessCode } : p))
+      );
+    } else {
+      alert(data.error || "Failed to regenerate code");
+    }
+  };
+
+  const handleClearBranding = async (slug: string) => {
+    if (!confirm(`Reset branding for "${slug}" back to default TrussQA?`)) return;
+    const res = await fetch("/api/admin/companies", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "clear_branding", projectSlug: slug }),
+    });
+    if (res.ok) {
+      setProjects((prev) =>
+        prev.map((p) => (p.slug === slug ? { ...p, branding: null } : p))
+      );
+    } else {
+      alert("Failed to clear branding");
+    }
+  };
+
+  const handleDeleteProject = async (slug: string) => {
+    if (!confirm(`PERMANENTLY delete "${slug}" and all of its reports and chat messages?`)) return;
+    const res = await fetch("/api/admin/companies", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "delete_project", projectSlug: slug }),
+    });
+    if (res.ok) {
+      await fetchAdminData();
+    } else {
+      alert("Failed to delete project");
+    }
+  };
+
+  const handleResetPassword = async (email: string) => {
+    if (!confirm(`Generate a new password for ${email} and email it to them?`)) return;
+    const res = await fetch("/api/admin/companies", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "reset_password",
+        targetEmail: email,
+        resetBy: "TrussQA Super Admin",
+      }),
+    });
+    const data = await res.json();
+    if (res.ok) {
+      alert(`Password reset for ${email}!\nNew Password: ${data.newPassword}\n\nEmailed to user.`);
+    } else {
+      alert(data.error || "Could not reset password.");
+    }
+  };
+
+  const q = searchQuery.trim().toLowerCase();
+  const filteredProjects = projects.filter(
+    (p) =>
+      !q ||
+      p.name?.toLowerCase().includes(q) ||
+      p.slug?.toLowerCase().includes(q) ||
+      p.ownerEmail?.toLowerCase().includes(q)
+  );
+
+  const filteredAudits = auditLogs.filter(
+    (a) =>
+      !q ||
+      a.projectId?.toLowerCase().includes(q) ||
+      a.summary?.toLowerCase().includes(q) ||
+      a.signerEmail?.toLowerCase().includes(q) ||
+      a.signerName?.toLowerCase().includes(q)
+  );
 
   return (
     <main className="min-h-screen bg-slate-50 text-slate-900 selection:bg-indigo-600 selection:text-white">
       {/* Admin Top Header */}
       <header className="sticky top-0 z-20 bg-white/90 backdrop-blur-md border-b border-slate-200 px-6 py-4">
-        <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3">
+        <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <Link href="/" className="font-black text-2xl tracking-tight text-slate-900">
               TrussQA<span className="text-indigo-600">.</span>
             </Link>
             <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider bg-slate-900 text-white px-2.5 py-0.5 rounded-full">
               <ShieldCheck className="w-3 h-3 text-indigo-400" />
-              <span>Admin Console</span>
+              <span>Website Ops</span>
             </span>
           </div>
 
-          <Link
-            href="/dashboard"
-            className="text-xs font-semibold text-slate-600 hover:text-indigo-600 bg-slate-100 hover:bg-indigo-50 px-3.5 py-2 rounded-lg transition flex items-center gap-1.5"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to Agency Dashboard</span>
-          </Link>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={fetchAdminData}
+              className="text-xs font-medium text-slate-600 hover:text-slate-900 bg-white border border-slate-200 px-3 py-2 rounded-lg transition flex items-center gap-1.5 cursor-pointer"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loadingData ? "animate-spin" : ""}`} />
+              <span>Sync</span>
+            </button>
+
+            <Link
+              href="/dashboard"
+              className="text-xs font-semibold text-slate-600 hover:text-indigo-600 bg-slate-100 hover:bg-indigo-50 px-3.5 py-2 rounded-lg transition flex items-center gap-1.5"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Agency Dashboard</span>
+            </Link>
+          </div>
         </div>
       </header>
 
-      <div className="max-w-5xl mx-auto px-6 py-8 space-y-6">
-        {/* Tab Switcher */}
-        <div className="flex items-center gap-2 border-b border-slate-200 pb-3">
-          <button
-            type="button"
-            onClick={() => setActiveTab("inbox")}
-            className={`inline-flex items-center gap-2 text-xs font-bold px-4 py-2 rounded-lg transition cursor-pointer ${
-              activeTab === "inbox"
-                ? "bg-indigo-600 text-white shadow-xs"
-                : "bg-white text-slate-600 border border-slate-200 hover:text-slate-900"
-            }`}
-          >
-            <Inbox className="w-3.5 h-3.5" />
-            <span>Contact Messages</span>
-          </button>
+      <div className="max-w-6xl mx-auto px-6 py-8 space-y-6">
+        {dataError && (
+          <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 text-xs flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{dataError}</span>
+          </div>
+        )}
 
-          <button
-            type="button"
-            onClick={() => setActiveTab("workspaces")}
-            className={`inline-flex items-center gap-2 text-xs font-bold px-4 py-2 rounded-lg transition cursor-pointer ${
-              activeTab === "workspaces"
-                ? "bg-indigo-600 text-white shadow-xs"
-                : "bg-white text-slate-600 border border-slate-200 hover:text-slate-900"
-            }`}
-          >
-            <Building2 className="w-3.5 h-3.5" />
-            <span>Agency Workspaces ({companies.length})</span>
-          </button>
+        {/* Platform KPI Cards */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              Agencies & Projects
+            </span>
+            <p className="text-2xl font-black text-slate-900 mt-1">
+              {stats.totalProjects}
+              <span className="text-xs font-semibold text-slate-400 ml-1.5">
+                / {stats.totalAgencies} agencies
+              </span>
+            </p>
+          </div>
+
+          <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              Total Reports Logged
+            </span>
+            <p className="text-2xl font-black text-slate-900 mt-1">{stats.totalReports}</p>
+          </div>
+
+          <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600">
+              Signed Scope Volume
+            </span>
+            <p className="text-lg font-black text-emerald-700 mt-1.5">
+              ₹{stats.approvedInrTotal.toLocaleString("en-IN")}
+              {stats.approvedUsdTotal > 0 && (
+                <span className="text-xs font-bold text-slate-500 ml-1.5">
+                  + ${stats.approvedUsdTotal.toLocaleString()}
+                </span>
+              )}
+            </p>
+          </div>
+
+          <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-amber-600">
+              Scope Sign-Offs
+            </span>
+            <p className="text-2xl font-black text-slate-900 mt-1">
+              {stats.approvedScopeCount}
+              <span className="text-xs font-semibold text-amber-600 ml-1.5">
+                ({stats.pendingScopeCount} pending)
+              </span>
+            </p>
+          </div>
         </div>
 
-        {/* Active Tab Content */}
-        {activeTab === "inbox" ? (
-          <ContactInboxSection />
-        ) : (
-          <section className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs">
-            <div className="flex items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-100">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
-                  <Users className="w-4 h-4" />
+        {/* Tab Switcher + Search */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+          <div className="flex items-center flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setActiveTab("projects")}
+              className={`inline-flex items-center gap-2 text-xs font-bold px-4 py-2 rounded-lg transition cursor-pointer ${
+                activeTab === "projects"
+                  ? "bg-indigo-600 text-white shadow-xs"
+                  : "bg-white text-slate-600 border border-slate-200 hover:text-slate-900"
+              }`}
+            >
+              <Building2 className="w-3.5 h-3.5" />
+              <span>Projects & Agencies ({projects.length})</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab("audit")}
+              className={`inline-flex items-center gap-2 text-xs font-bold px-4 py-2 rounded-lg transition cursor-pointer ${
+                activeTab === "audit"
+                  ? "bg-indigo-600 text-white shadow-xs"
+                  : "bg-white text-slate-600 border border-slate-200 hover:text-slate-900"
+              }`}
+            >
+              <FileCheck className="w-3.5 h-3.5" />
+              <span>Scope Audit Log ({auditLogs.length})</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab("inbox")}
+              className={`inline-flex items-center gap-2 text-xs font-bold px-4 py-2 rounded-lg transition cursor-pointer ${
+                activeTab === "inbox"
+                  ? "bg-indigo-600 text-white shadow-xs"
+                  : "bg-white text-slate-600 border border-slate-200 hover:text-slate-900"
+              }`}
+            >
+              <Inbox className="w-3.5 h-3.5" />
+              <span>Contact Messages</span>
+            </button>
+          </div>
+
+          {activeTab !== "inbox" && (
+            <div className="relative w-full sm:w-64">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+              <input
+                type="text"
+                placeholder="Search slug, owner, signer..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full text-xs bg-white border border-slate-200 rounded-lg pl-8 pr-3 py-2 outline-none focus:border-indigo-500"
+              />
+            </div>
+          )}
+        </div>
+
+        {/* Tab Content */}
+        {activeTab === "inbox" && <ContactInboxSection />}
+
+        {activeTab === "projects" && (
+          <div className="space-y-6">
+            {/* Projects Directory */}
+            <section className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs">
+              <div className="flex items-center gap-2.5 pb-4 mb-4 border-b border-slate-100">
+                <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                  <FolderKanban className="w-4 h-4" />
                 </div>
                 <div>
-                  <h2 className="text-base font-bold text-slate-900">Registered Agencies</h2>
+                  <h2 className="text-base font-bold text-slate-900">All Client Projects</h2>
                   <p className="text-xs text-slate-500">
-                    Active workspaces and owner accounts on TrussQA
+                    Manage access codes, white-label branding, and workspace lifecycle
                   </p>
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={fetchCompanies}
-                className="text-xs font-medium text-slate-600 hover:text-slate-900 bg-white border border-slate-200 px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 cursor-pointer"
-              >
-                <RefreshCw className="w-3.5 h-3.5" />
-                <span>Refresh</span>
-              </button>
+              {loadingData ? (
+                <p className="text-xs text-slate-500 py-8 text-center animate-pulse">
+                  Loading projects...
+                </p>
+              ) : filteredProjects.length === 0 ? (
+                <p className="text-xs text-slate-400 py-8 text-center">No matching projects found.</p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="text-[10px] uppercase tracking-wider text-slate-400 border-b border-slate-100">
+                        <th className="py-2.5 pr-4">Project</th>
+                        <th className="py-2.5 pr-4">Owner</th>
+                        <th className="py-2.5 pr-4">Access Code</th>
+                        <th className="py-2.5 pr-4">Branding</th>
+                        <th className="py-2.5 pr-4">Reports</th>
+                        <th className="py-2.5 text-right">Ops Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {filteredProjects.map((p) => (
+                        <tr key={p.slug} className="hover:bg-slate-50/70">
+                          <td className="py-3 pr-4">
+                            <p className="font-bold text-slate-900">{p.name}</p>
+                            <code className="text-[10px] text-slate-500">/{p.slug}</code>
+                          </td>
+                          <td className="py-3 pr-4">
+                            <div className="flex items-center gap-1.5">
+                              <span className="text-slate-700">{p.ownerEmail}</span>
+                              {p.ownerEmail && (
+                                <button
+                                  onClick={() => handleResetPassword(p.ownerEmail)}
+                                  title="Reset owner password"
+                                  className="text-slate-400 hover:text-indigo-600 cursor-pointer"
+                                >
+                                  <KeyRound className="w-3 h-3" />
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                          <td className="py-3 pr-4">
+                            <code className="font-mono font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">
+                              {p.accessCode || "------"}
+                            </code>
+                          </td>
+                          <td className="py-3 pr-4">
+                            {p.branding?.agencyName || p.branding?.logoUrl ? (
+                              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-700">
+                                <span
+                                  className="w-2.5 h-2.5 rounded-full border border-slate-200"
+                                  style={{ backgroundColor: p.branding?.accentColor || "#4f46e5" }}
+                                />
+                                <span>{p.branding?.agencyName || "Custom Logo"}</span>
+                              </span>
+                            ) : (
+                              <span className="text-slate-400">Default TrussQA</span>
+                            )}
+                          </td>
+                          <td className="py-3 pr-4 font-semibold text-slate-700">
+                            {p.reportCount}
+                          </td>
+                          <td className="py-3 text-right">
+                            <div className="inline-flex items-center gap-1.5">
+                              <a
+                                href={`/report/${p.slug}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition"
+                                title="Open client report portal"
+                              >
+                                <ExternalLink className="w-3.5 h-3.5" />
+                              </a>
+                              <button
+                                onClick={() => handleRegenCode(p.slug)}
+                                className="p-1.5 text-slate-500 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition cursor-pointer"
+                                title="Force-regenerate access code"
+                              >
+                                <RefreshCw className="w-3.5 h-3.5" />
+                              </button>
+                              {(p.branding?.agencyName || p.branding?.logoUrl) && (
+                                <button
+                                  onClick={() => handleClearBranding(p.slug)}
+                                  className="p-1.5 text-slate-500 hover:text-purple-600 hover:bg-purple-50 rounded-lg transition cursor-pointer"
+                                  title="Clear custom branding"
+                                >
+                                  <Palette className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                              <button
+                                onClick={() => handleDeleteProject(p.slug)}
+                                className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer"
+                                title="Delete project permanently"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+
+            {/* Registered Agencies */}
+            {companies.length > 0 && (
+              <section className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs">
+                <div className="flex items-center gap-2.5 pb-4 mb-4 border-b border-slate-100">
+                  <div className="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
+                    <Users className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h2 className="text-base font-bold text-slate-900">Registered Agencies</h2>
+                    <p className="text-xs text-slate-500">Provisioned studio accounts on TrussQA</p>
+                  </div>
+                </div>
+
+                <div className="divide-y divide-slate-100">
+                  {companies.map((comp) => (
+                    <div
+                      key={comp.id}
+                      className="py-3 flex flex-wrap items-center justify-between gap-2 text-xs"
+                    >
+                      <div>
+                        <p className="font-bold text-sm text-slate-900">{comp.agencyName}</p>
+                        <p className="text-slate-500 mt-0.5">{comp.email}</p>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <span className="font-semibold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-md">
+                          {comp.projectCount} projects
+                        </span>
+                        {comp.createdAt && (
+                          <span className="text-slate-400">
+                            {new Date(comp.createdAt).toLocaleDateString()}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+          </div>
+        )}
+
+        {activeTab === "audit" && (
+          <section className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs">
+            <div className="flex items-center gap-2.5 pb-4 mb-4 border-b border-slate-100">
+              <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                <DollarSign className="w-4 h-4" />
+              </div>
+              <div>
+                <h2 className="text-base font-bold text-slate-900">Global Scope Sign-Off Ledger</h2>
+                <p className="text-xs text-slate-500">
+                  Verified digital authorizations across all TrussQA workspaces
+                </p>
+              </div>
             </div>
 
-            {companyError && (
-              <div className="mb-4 p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-600 text-xs flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0" />
-                <span>{companyError}</span>
-              </div>
-            )}
-
-            {loadingCompanies ? (
-              <p className="text-xs text-slate-500 py-8 text-center animate-pulse">
-                Loading agency workspaces...
+            {filteredAudits.length === 0 ? (
+              <p className="text-xs text-slate-400 py-8 text-center">
+                No signed-off scope expansions yet.
               </p>
-            ) : companies.length === 0 ? (
-              <div className="text-center py-10 text-slate-400">
-                <FolderKanban className="w-7 h-7 mx-auto mb-2 text-slate-300" />
-                <p className="text-sm font-semibold text-slate-600">No workspaces found</p>
-              </div>
             ) : (
-              <div className="divide-y divide-slate-100">
-                {companies.map((comp, idx) => (
+              <div className="space-y-3">
+                {filteredAudits.map((log) => (
                   <div
-                    key={comp.id || comp._id || idx}
-                    className="py-3.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+                    key={log.id}
+                    className="border border-slate-200 rounded-xl p-4 text-xs space-y-2 bg-slate-50/40"
                   >
-                    <div>
-                      <p className="font-bold text-sm text-slate-900">
-                        {comp.companyName || comp.name || "Unnamed Workspace"}
-                      </p>
-                      <p className="text-slate-500 mt-0.5">
-                        {comp.ownerEmail || comp.email || "No owner email"}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <span className="font-semibold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-md">
-                        {comp.projectCount ?? comp.projectsCount ?? 0} projects
-                      </span>
-                      {comp.createdAt && (
-                        <span className="text-slate-400">
-                          {new Date(comp.createdAt).toLocaleDateString()}
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <span className="text-[10px] font-mono bg-slate-200/70 text-slate-700 px-2 py-0.5 rounded mr-2">
+                          /{log.projectId}
                         </span>
-                      )}
+                        <span className="font-bold text-sm text-slate-900">{log.summary}</span>
+                      </div>
+                      <span className="font-black text-sm text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-lg">
+                        {log.currency === "INR" ? "₹" : "$"}
+                        {log.amount.toLocaleString()}
+                      </span>
                     </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-slate-500">
+                      <span>
+                        Signed by <strong className="text-slate-800">{log.signerName}</strong> ({log.signerEmail})
+                      </span>
+                      <span>
+                        {log.signedAt ? new Date(log.signedAt).toLocaleString() : ""}
+                      </span>
+                    </div>
+
+                    {log.auditToken && (
+                      <div className="font-mono text-[10px] text-indigo-700 bg-white border border-slate-200 rounded px-2 py-1 break-all">
+                        SHA-256: {log.auditToken}
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
