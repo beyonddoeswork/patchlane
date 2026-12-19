@@ -26,6 +26,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [agencyName, setAgencyName] = useState("");
   const [fullName, setFullName] = useState("");
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -48,6 +49,12 @@ export default function LoginPage() {
         await login(email.trim(), password);
         router.push("/dashboard");
       } else {
+        if (!acceptedTerms) {
+          setError("Please accept the Terms of Service, Privacy Policy, and EULA to create an account.");
+          setLoading(false);
+          return;
+        }
+
         // 1. Create Firebase Auth account
         await createUserWithEmailAndPassword(auth, email.trim(), password);
 
@@ -242,9 +249,53 @@ export default function LoginPage() {
               </div>
             </div>
 
+            {/* Legal Consent Notice / Checkbox */}
+            {activeTab === "register" ? (
+              <label className="flex items-start gap-2.5 text-[11px] text-slate-600 leading-relaxed cursor-pointer select-none pt-1">
+                <input
+                  type="checkbox"
+                  required
+                  checked={acceptedTerms}
+                  onChange={(e) => setAcceptedTerms(e.target.checked)}
+                  className="mt-0.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                />
+                <span>
+                  By creating an account, you agree to our{" "}
+                  <Link href="/terms" target="_blank" className="text-indigo-600 font-semibold hover:underline">
+                    Terms of Service
+                  </Link>
+                  ,{" "}
+                  <Link href="/privacy" target="_blank" className="text-indigo-600 font-semibold hover:underline">
+                    Privacy Policy
+                  </Link>
+                  , and{" "}
+                  <Link href="/eula" target="_blank" className="text-indigo-600 font-semibold hover:underline">
+                    EULA
+                  </Link>
+                  .
+                </span>
+              </label>
+            ) : (
+              <p className="text-[11px] text-slate-500 leading-relaxed pt-1">
+                By signing in, you agree to our{" "}
+                <Link href="/terms" target="_blank" className="text-indigo-600 font-semibold hover:underline">
+                  Terms of Service
+                </Link>
+                ,{" "}
+                <Link href="/privacy" target="_blank" className="text-indigo-600 font-semibold hover:underline">
+                  Privacy Policy
+                </Link>
+                , and{" "}
+                <Link href="/eula" target="_blank" className="text-indigo-600 font-semibold hover:underline">
+                  EULA
+                </Link>
+                .
+              </p>
+            )}
+
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || (activeTab === "register" && !acceptedTerms)}
               className="w-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-semibold text-xs py-2.5 rounded-lg transition shadow-xs cursor-pointer mt-2"
             >
               {loading
@@ -332,7 +383,7 @@ export default function LoginPage() {
             ) : (
               <form onSubmit={handleSelfPasswordReset} className="space-y-3.5 mt-3">
                 <p className="text-xs text-slate-500">
-                  Enter your account email and we'll send you a password reset link.
+                  Enter your account email and we&apos;ll send you a password reset link.
                 </p>
 
                 {resetStatus === "error" && (
