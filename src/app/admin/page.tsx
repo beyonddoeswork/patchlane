@@ -27,6 +27,14 @@ import {
   Send,
   ShieldAlert,
   Megaphone,
+  PauseCircle,
+  PlayCircle,
+  UserPlus,
+  UserMinus,
+  ChevronDown,
+  ChevronUp,
+  Plus,
+  X,
 } from "lucide-react";
 
 interface ContactMessage {
@@ -56,6 +64,7 @@ interface ProjectRecord {
   ownerEmail: string;
   accessCode?: string;
   branding?: { agencyName?: string; logoUrl?: string; accentColor?: string } | null;
+  isSuspended?: boolean;
   reportCount: number;
   assignedDevelopers: { email: string; role: string }[];
   createdAt?: string;
@@ -664,6 +673,19 @@ export default function AdminPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState<"inbox" | "projects" | "audit" | "ops">("projects");
 
+  // Team Inspector state
+  const [expandedSlug, setExpandedSlug] = useState<string | null>(null);
+  const [newDevEmail, setNewDevEmail] = useState("");
+  const [newDevRole, setNewDevRole] = useState("developer");
+  const [teamBusy, setTeamBusy] = useState(false);
+
+  // Provision Agency Modal state
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [newCompanyName, setNewCompanyName] = useState("");
+  const [newOwnerEmail, setNewOwnerEmail] = useState("");
+  const [newCompanyPhone, setNewCompanyPhone] = useState("");
+  const [creatingCompany, setCreatingCompany] = useState(false);
+
   const fetchAdminData = async () => {
     setLoadingData(true);
     setDataError("");
@@ -692,6 +714,117 @@ export default function AdminPage() {
   useEffect(() => {
     fetchAdminData();
   }, []);
+
+  const handleToggleSuspend = async (slug: string, currentSuspended?: boolean) => {
+    const nextState = !currentSuspended;
+    const msg = nextState
+      ? `Suspend "${slug}"? Its client portal will be paused until reactivated.`
+      : `Reactivate "${slug}"?`;
+    if (!confirm(msg)) return;
+
+    const res = await fetch("/api/admin/companies", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "toggle_suspend",
+        projectSlug: slug,
+        isSuspended: nextState,
+      }),
+    });
+    const data = await res.json();
+    if (res.ok) {
+      setProjects((prev) =>
+        prev.map((p) => (p.slug === slug ? { ...p, isSuspended: data.isSuspended } : p))
+      );
+    } else {
+      alert(data.error || "Failed to update suspension state.");
+    }
+  };
+
+  const handleCreateCompany = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setCreatingCompany(true);
+    try {
+      const res = await fetch("/api/admin/companies", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "create_company",
+          companyName: newCompanyName.trim(),
+          ownerEmail: newOwnerEmail.trim(),
+          phone: newCompanyPhone.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setShowCreateModal(false);
+        setNewCompanyName("");
+        setNewOwnerEmail("");
+        setNewCompanyPhone("");
+        await fetchAdminData();
+      } else {
+        alert(data.error || "Failed to provision agency.");
+      }
+    } finally {
+      setCreatingCompany(false);
+    }
+  };
+
+  const handleAssignMember = async (slug: string) => {
+    if (!newDevEmail.trim()) return;
+    setTeamBusy(true);
+    try {
+      const res = await fetch("/api/admin/companies", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "assign_member",
+          projectSlug: slug,
+          developerEmail: newDevEmail.trim(),
+          role: newDevRole,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setNewDevEmail("");
+        alert(
+          data.temporaryPassword
+            ? `Added & invited!\nTemp password: ${data.temporaryPassword}`
+            : "Existing user added to project and emailed."
+        );
+        await fetchAdminData();
+      } else {
+        alert(data.error || "Failed to assign member.");
+      }
+    } finally {
+      setTeamBusy(false);
+    }
+  };
+
+  const handleRemoveMember = async (slug: string, email: string) => {
+    const reason = prompt(`Reason for removing ${email} from "${slug}":`, "Roster adjustment");
+    if (reason === null) return;
+    setTeamBusy(true);
+    try {
+      const res = await fetch("/api/admin/companies", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "remove_member",
+          projectSlug: slug,
+          developerEmail: email,
+          reason,
+        }),
+      });
+      if (res.ok) {
+        await fetchAdminData();
+      } else {
+        alert("Failed to remove member.");
+      }
+    } finally {
+      setTeamBusy(false);
+    }
+  };
 
   const handleRegenCode = async (slug: string) => {
     if (!confirm(`Regenerate access code for "${slug}"? The old code will stop working immediately.`)) return;
@@ -948,16 +1081,27 @@ export default function AdminPage() {
           <div className="space-y-6">
             {/* Projects Directory */}
             <section className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs">
-              <div className="flex items-center gap-2.5 pb-4 mb-4 border-b border-slate-100">
-                <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
-                  <FolderKanban className="w-4 h-4" />
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-4 border-b border-slate-100">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                    <FolderKanban className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h2 className="text-base font-bold text-slate-900">All Client Projects</h2>
+                    <p className="text-xs text-slate-500">
+                      Manage status, access codes, team roster, and white-label branding
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h2 className="text-base font-bold text-slate-900">All Client Projects</h2>
-                  <p className="text-xs text-slate-500">
-                    Manage access codes, white-label branding, and workspace lifecycle
-                  </p>
-                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowCreateModal(true)}
+                  className="inline-flex items-center gap-1.5 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 rounded-lg transition cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Provision Agency</span>
+                </button>
               </div>
 
               {loadingData ? (
@@ -981,83 +1125,193 @@ export default function AdminPage() {
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       {filteredProjects.map((p) => (
-                        <tr key={p.slug} className="hover:bg-slate-50/70">
-                          <td className="py-3 pr-4">
-                            <p className="font-bold text-slate-900">{p.name}</p>
-                            <code className="text-[10px] text-slate-500">/{p.slug}</code>
-                          </td>
-                          <td className="py-3 pr-4">
-                            <div className="flex items-center gap-1.5">
-                              <span className="text-slate-700">{p.ownerEmail}</span>
-                              {p.ownerEmail && (
-                                <button
-                                  onClick={() => handleResetPassword(p.ownerEmail)}
-                                  title="Reset owner password"
-                                  className="text-slate-400 hover:text-indigo-600 cursor-pointer"
-                                >
-                                  <KeyRound className="w-3 h-3" />
-                                </button>
+                        <React.Fragment key={p.slug}>
+                          <tr className={`hover:bg-slate-50/70 ${p.isSuspended ? "bg-rose-50/30" : ""}`}>
+                            <td className="py-3 pr-4">
+                              <div className="flex items-center gap-2">
+                                <p className="font-bold text-slate-900">{p.name}</p>
+                                {p.isSuspended && (
+                                  <span className="text-[10px] font-bold uppercase bg-rose-100 text-rose-700 px-1.5 py-0.5 rounded">
+                                    Suspended
+                                  </span>
+                                )}
+                              </div>
+                              <code className="text-[10px] text-slate-500">/{p.slug}</code>
+                            </td>
+                            <td className="py-3 pr-4">
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-slate-700">{p.ownerEmail}</span>
+                                {p.ownerEmail && (
+                                  <button
+                                    onClick={() => handleResetPassword(p.ownerEmail)}
+                                    title="Reset owner password"
+                                    className="text-slate-400 hover:text-indigo-600 cursor-pointer"
+                                  >
+                                    <KeyRound className="w-3 h-3" />
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                            <td className="py-3 pr-4">
+                              <code className="font-mono font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">
+                                {p.accessCode || "------"}
+                              </code>
+                            </td>
+                            <td className="py-3 pr-4">
+                              {p.branding?.agencyName || p.branding?.logoUrl ? (
+                                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-700">
+                                  <span
+                                    className="w-2.5 h-2.5 rounded-full border border-slate-200"
+                                    style={{ backgroundColor: p.branding?.accentColor || "#4f46e5" }}
+                                  />
+                                  <span>{p.branding?.agencyName || "Custom Logo"}</span>
+                                </span>
+                              ) : (
+                                <span className="text-slate-400">Default TrussQA</span>
                               )}
-                            </div>
-                          </td>
-                          <td className="py-3 pr-4">
-                            <code className="font-mono font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">
-                              {p.accessCode || "------"}
-                            </code>
-                          </td>
-                          <td className="py-3 pr-4">
-                            {p.branding?.agencyName || p.branding?.logoUrl ? (
-                              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-700">
-                                <span
-                                  className="w-2.5 h-2.5 rounded-full border border-slate-200"
-                                  style={{ backgroundColor: p.branding?.accentColor || "#4f46e5" }}
-                                />
-                                <span>{p.branding?.agencyName || "Custom Logo"}</span>
-                              </span>
-                            ) : (
-                              <span className="text-slate-400">Default TrussQA</span>
-                            )}
-                          </td>
-                          <td className="py-3 pr-4 font-semibold text-slate-700">
-                            {p.reportCount}
-                          </td>
-                          <td className="py-3 text-right">
-                            <div className="inline-flex items-center gap-1.5">
-                              <a
-                                href={`/report/${p.slug}`}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition"
-                                title="Open client report portal"
-                              >
-                                <ExternalLink className="w-3.5 h-3.5" />
-                              </a>
-                              <button
-                                onClick={() => handleRegenCode(p.slug)}
-                                className="p-1.5 text-slate-500 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition cursor-pointer"
-                                title="Force-regenerate access code"
-                              >
-                                <RefreshCw className="w-3.5 h-3.5" />
-                              </button>
-                              {(p.branding?.agencyName || p.branding?.logoUrl) && (
+                            </td>
+                            <td className="py-3 pr-4 font-semibold text-slate-700">
+                              {p.reportCount}
+                            </td>
+                            <td className="py-3 text-right">
+                              <div className="inline-flex items-center gap-1">
                                 <button
-                                  onClick={() => handleClearBranding(p.slug)}
-                                  className="p-1.5 text-slate-500 hover:text-purple-600 hover:bg-purple-50 rounded-lg transition cursor-pointer"
-                                  title="Clear custom branding"
+                                  onClick={() =>
+                                    setExpandedSlug(expandedSlug === p.slug ? null : p.slug)
+                                  }
+                                  className="p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition cursor-pointer inline-flex items-center gap-0.5 text-[11px] font-semibold"
+                                  title="Inspect & manage team"
                                 >
-                                  <Palette className="w-3.5 h-3.5" />
+                                  <Users className="w-3.5 h-3.5" />
+                                  <span>{p.assignedDevelopers?.length || 0}</span>
+                                  {expandedSlug === p.slug ? (
+                                    <ChevronUp className="w-3 h-3" />
+                                  ) : (
+                                    <ChevronDown className="w-3 h-3" />
+                                  )}
                                 </button>
-                              )}
-                              <button
-                                onClick={() => handleDeleteProject(p.slug)}
-                                className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer"
-                                title="Delete project permanently"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
+                                <button
+                                  onClick={() => handleToggleSuspend(p.slug, p.isSuspended)}
+                                  className={`p-1.5 rounded-lg transition cursor-pointer ${
+                                    p.isSuspended
+                                      ? "text-emerald-600 hover:bg-emerald-50"
+                                      : "text-amber-600 hover:bg-amber-50"
+                                  }`}
+                                  title={p.isSuspended ? "Reactivate project" : "Suspend project"}
+                                >
+                                  {p.isSuspended ? (
+                                    <PlayCircle className="w-3.5 h-3.5" />
+                                  ) : (
+                                    <PauseCircle className="w-3.5 h-3.5" />
+                                  )}
+                                </button>
+                                <a
+                                  href={`/report/${p.slug}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition"
+                                  title="Open client report portal"
+                                >
+                                  <ExternalLink className="w-3.5 h-3.5" />
+                                </a>
+                                <button
+                                  onClick={() => handleRegenCode(p.slug)}
+                                  className="p-1.5 text-slate-500 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition cursor-pointer"
+                                  title="Force-regenerate access code"
+                                >
+                                  <RefreshCw className="w-3.5 h-3.5" />
+                                </button>
+                                {(p.branding?.agencyName || p.branding?.logoUrl) && (
+                                  <button
+                                    onClick={() => handleClearBranding(p.slug)}
+                                    className="p-1.5 text-slate-500 hover:text-purple-600 hover:bg-purple-50 rounded-lg transition cursor-pointer"
+                                    title="Clear custom branding"
+                                  >
+                                    <Palette className="w-3.5 h-3.5" />
+                                  </button>
+                                )}
+                                <button
+                                  onClick={() => handleDeleteProject(p.slug)}
+                                  className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer"
+                                  title="Delete project permanently"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+
+                          {expandedSlug === p.slug && (
+                            <tr className="bg-slate-50/80">
+                              <td colSpan={6} className="p-4 border-b border-slate-200">
+                                <div className="space-y-3">
+                                  <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <h4 className="text-xs font-bold text-slate-800">
+                                      Team Roster — /{p.slug}
+                                    </h4>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                      <input
+                                        type="email"
+                                        placeholder="dev@email.com"
+                                        value={newDevEmail}
+                                        onChange={(e) => setNewDevEmail(e.target.value)}
+                                        className="text-xs bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 outline-none focus:border-indigo-500"
+                                      />
+                                      <select
+                                        value={newDevRole}
+                                        onChange={(e) => setNewDevRole(e.target.value)}
+                                        className="text-xs bg-white border border-slate-200 rounded-lg px-2 py-1.5 outline-none"
+                                      >
+                                        <option value="developer">Developer</option>
+                                        <option value="agency_admin">Agency Admin</option>
+                                      </select>
+                                      <button
+                                        type="button"
+                                        disabled={teamBusy || !newDevEmail.trim()}
+                                        onClick={() => handleAssignMember(p.slug)}
+                                        className="inline-flex items-center gap-1 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg transition cursor-pointer disabled:opacity-50"
+                                      >
+                                        <UserPlus className="w-3.5 h-3.5" />
+                                        <span>Assign</span>
+                                      </button>
+                                    </div>
+                                  </div>
+
+                                  {!p.assignedDevelopers?.length ? (
+                                    <p className="text-xs text-slate-400">
+                                      No extra developers assigned yet.
+                                    </p>
+                                  ) : (
+                                    <div className="flex flex-wrap gap-2">
+                                      {p.assignedDevelopers.map((dev) => (
+                                        <div
+                                          key={dev.email}
+                                          className="inline-flex items-center gap-2 bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-xs"
+                                        >
+                                          <span className="font-semibold text-slate-800">
+                                            {dev.email}
+                                          </span>
+                                          <span className="text-[10px] uppercase font-bold text-slate-400">
+                                            {dev.role}
+                                          </span>
+                                          <button
+                                            type="button"
+                                            disabled={teamBusy}
+                                            onClick={() => handleRemoveMember(p.slug, dev.email)}
+                                            className="text-slate-400 hover:text-rose-600 cursor-pointer"
+                                            title="Remove from project"
+                                          >
+                                            <UserMinus className="w-3.5 h-3.5" />
+                                          </button>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  )}
+                                </div>
+                              </td>
+                            </tr>
+                          )}
+                        </React.Fragment>
                       ))}
                     </tbody>
                   </table>
@@ -1165,6 +1419,84 @@ export default function AdminPage() {
           </section>
         )}
       </div>
+
+      {/* Provision Agency Modal */}
+      {showCreateModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200 rounded-2xl p-6 max-w-md w-full shadow-xl space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 className="text-base font-bold text-slate-900">Provision New Agency</h3>
+              <button
+                type="button"
+                onClick={() => setShowCreateModal(false)}
+                className="text-slate-400 hover:text-slate-700 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateCompany} className="space-y-3">
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                  Agency / Studio Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. CriskoCo"
+                  value={newCompanyName}
+                  onChange={(e) => setNewCompanyName(e.target.value)}
+                  className="w-full text-xs border border-slate-200 rounded-lg px-3 py-2 outline-none focus:border-indigo-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                  Owner Email *
+                </label>
+                <input
+                  type="email"
+                  required
+                  placeholder="owner@agency.com"
+                  value={newOwnerEmail}
+                  onChange={(e) => setNewOwnerEmail(e.target.value)}
+                  className="w-full text-xs border border-slate-200 rounded-lg px-3 py-2 outline-none focus:border-indigo-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                  Phone (Optional)
+                </label>
+                <input
+                  type="text"
+                  placeholder="+91 98765 43210"
+                  value={newCompanyPhone}
+                  onChange={(e) => setNewCompanyPhone(e.target.value)}
+                  className="w-full text-xs border border-slate-200 rounded-lg px-3 py-2 outline-none focus:border-indigo-500"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowCreateModal(false)}
+                  className="text-xs font-semibold text-slate-600 hover:bg-slate-100 px-4 py-2 rounded-lg transition cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={creatingCompany}
+                  className="text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg transition cursor-pointer disabled:opacity-60"
+                >
+                  {creatingCompany ? "Provisioning..." : "Create Agency"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

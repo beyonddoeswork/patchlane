@@ -74,6 +74,17 @@ export async function GET(req: Request) {
         );
       }
 
+      if (project.isSuspended) {
+        return NextResponse.json(
+          {
+            valid: false,
+            suspended: true,
+            error: "This workspace is currently paused. Please contact your agency.",
+          },
+          { status: 403 }
+        );
+      }
+
       let activeCode = project.accessCode;
       if (!activeCode) {
         activeCode = generateAccessCode();
@@ -162,6 +173,7 @@ export async function GET(req: Request) {
           accessCode,
           ownerEmail: p.ownerEmail,
           currentUserRole,
+          isSuspended: Boolean(p.isSuspended),
           assignedDevelopers: p.assignedDevelopers || [],
           branding: sanitizeBranding(p.branding),
           createdAt: p.createdAt,
@@ -210,6 +222,7 @@ export async function POST(req: Request) {
       slug: finalSlug,
       accessCode,
       ownerEmail: cleanEmail,
+      isSuspended: false,
       assignedDevelopers: [
         {
           email: cleanEmail,

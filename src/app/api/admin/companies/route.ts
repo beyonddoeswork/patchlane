@@ -113,6 +113,7 @@ export async function GET() {
         ownerEmail: p.ownerEmail,
         accessCode: p.accessCode || "",
         branding: p.branding || null,
+        isSuspended: Boolean(p.isSuspended),
         reportCount: reportsByProject.get(p.slug) || 0,
         assignedDevelopers: p.assignedDevelopers || [],
         createdAt: p.createdAt,
@@ -142,6 +143,7 @@ export async function POST(req: Request) {
       targetEmail,
       customPassword,
       resetBy,
+      isSuspended,
     } = body;
 
     const { db } = await connectToDatabase();
@@ -382,6 +384,25 @@ export async function POST(req: Request) {
         db.collection("project_messages").deleteMany({ projectSlug }),
       ]);
       return NextResponse.json({ success: true, message: `Deleted project ${projectSlug}` });
+    }
+
+    // 8. Super Admin: Suspend / Reactivate Project
+    if (action === "toggle_suspend") {
+      if (!projectSlug) {
+        return NextResponse.json({ error: "Project slug is required" }, { status: 400 });
+      }
+      const nextState = Boolean(isSuspended);
+      await db.collection("projects").updateOne(
+        { slug: projectSlug },
+        { $set: { isSuspended: nextState, updatedAt: new Date() } }
+      );
+      return NextResponse.json({
+        success: true,
+        isSuspended: nextState,
+        message: nextState
+          ? `Project "${projectSlug}" has been suspended.`
+          : `Project "${projectSlug}" has been reactivated.`,
+      });
     }
 
     return NextResponse.json({ error: "Invalid action" }, { status: 400 });
