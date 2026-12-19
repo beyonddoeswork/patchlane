@@ -6,6 +6,7 @@ import {
   sendDeveloperRemovalEmail,
   sendPasswordResetNoticeEmail,
 } from "@/lib/mail";
+import nodemailer from "nodemailer";
 import crypto from "crypto";
 
 export const runtime = "nodejs";
@@ -20,6 +21,97 @@ function generateAccessCode() {
   return code;
 }
 
+function getTransporter() {
+  return nodemailer.createTransport({
+    host: process.env.SMTP_HOST || "smtp.gmail.com",
+    port: Number(process.env.SMTP_PORT) || 587,
+    secure: Number(process.env.SMTP_PORT) === 465,
+    auth: {
+      user: process.env.SMTP_USER,
+      pass: process.env.SMTP_PASSWORD || process.env.SMTP_PASS,
+    },
+  });
+}
+
+function escapeHtml(str: string) {
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
+async function sendSuspensionStatusEmail({
+  to,
+  projectName,
+  projectSlug,
+  isSuspended,
+  reason,
+}: {
+  to: string;
+  projectName: string;
+  projectSlug: string;
+  isSuspended: boolean;
+  reason: string;
+}) {
+  const smtpPass = process.env.SMTP_PASSWORD || process.env.SMTP_PASS;
+  if (!process.env.SMTP_USER || !smtpPass) return;
+
+  const transporter = getTransporter();
+  const fromAddress =
+    process.env.SMTP_FROM || `"TrussQA Ops" <${process.env.SMTP_USER}>`;
+
+  const subject = isSuspended
+    ? `Action Required: Project "${projectName}" Has Been Suspended`
+    : `Good News: Project "${projectName}" Has Been Reactivated`;
+
+  const badge = isSuspended
+    ? { bg: "#fef2f2", text: "#b91c1c", label: "Workspace Suspended" }
+    : { bg: "#f0fdf4", text: "#15803d", label: "Workspace Reactivated" };
+
+  const bodyHtml = isSuspended
+    ? `
+      <p style="margin: 0 0 12px;">Your TrussQA project <strong>${escapeHtml(projectName)}</strong> (<code>/${escapeHtml(projectSlug)}</code>) has been suspended by our operations team.</p>
+      <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; padding: 14px; margin: 16px 0;">
+        <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #b91c1c; margin-bottom: 4px;">Reason Provided</div>
+        <div style="color: #7f1d1d; font-size: 14px; white-space: pre-wrap;">${escapeHtml(reason)}</div>
+      </div>
+      <p style="margin: 12px 0 0;">While suspended, the client report portal for this project is paused. No data or reports have been deleted. Please contact TrussQA support to resolve this and restore access.</p>
+    `
+    : `
+      <p style="margin: 0 0 12px;">Your TrussQA project <strong>${escapeHtml(projectName)}</strong> (<code>/${escapeHtml(projectSlug)}</code>) has been reactivated and is live again.</p>
+      <p style="margin: 0;">Your client report portal and dashboard access have been fully restored.</p>
+    `;
+
+  await transporter.sendMail({
+    from: fromAddress,
+    to,
+    subject,
+    text: isSuspended
+      ? `Your TrussQA project "${projectName}" (/${projectSlug}) has been suspended.\n\nReason: ${reason}\n\nPlease contact TrussQA to restore access.`
+      : `Your TrussQA project "${projectName}" (/${projectSlug}) has been reactivated and is live again.`,
+    html: `
+      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden;">
+        <div style="padding: 24px 28px; border-bottom: 1px solid #f1f5f9; background: #f8fafc;">
+          <span style="display: inline-block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 4px 10px; border-radius: 999px; background: ${badge.bg}; color: ${badge.text};">
+            ${badge.label}
+          </span>
+          <h1 style="margin: 12px 0 0; font-size: 20px; font-weight: 800; color: #0f172a;">
+            ${escapeHtml(subject)}
+          </h1>
+        </div>
+        <div style="padding: 24px 28px; color: #334155; font-size: 14px; line-height: 1.65;">
+          ${bodyHtml}
+        </div>
+        <div style="padding: 16px 28px; background: #f8fafc; border-top: 1px solid #f1f5f9; font-size: 12px; color: #64748b;">
+          Sent by TrussQA Website Ops • Reply to this email or use the Contact page if you need assistance.
+        </div>
+      </div>
+    `,
+  });
+}
+
 export async function GET() {
   try {
     const { db } = await connectToDatabase();
@@ -29,7 +121,6 @@ export async function GET() {
       db.collection("reports").find({}).sort({ createdAt: -1 }).toArray(),
     ]);
 
-    // Map report stats per project slug
     const reportsByProject = new Map<string, number>();
     let approvedCount = 0;
     let pendingCount = 0;
@@ -70,12 +161,10 @@ export async function GET() {
       }
     }
 
-    // Sort audit logs newest first
     auditLogs.sort(
       (a, b) => new Date(b.signedAt || 0).getTime() - new Date(a.signedAt || 0).getTime()
     );
 
-    // Map project count per owner email
     const projectsByOwner = new Map<string, number>();
     for (const p of projects) {
       const owner = (p.ownerEmail || "").toLowerCase().trim();
@@ -114,6 +203,7 @@ export async function GET() {
         accessCode: p.accessCode || "",
         branding: p.branding || null,
         isSuspended: Boolean(p.isSuspended),
+        suspensionReason: p.suspensionReason || "",
         reportCount: reportsByProject.get(p.slug) || 0,
         assignedDevelopers: p.assignedDevelopers || [],
         createdAt: p.createdAt,
@@ -148,7 +238,6 @@ export async function POST(req: Request) {
 
     const { db } = await connectToDatabase();
 
-    // Dynamically detect the website domain from the incoming request
     const originHeader = req.headers.get("origin");
     const hostHeader = req.headers.get("host");
     const requestAppUrl = originHeader || (hostHeader ? `https://${hostHeader}` : undefined);
@@ -252,7 +341,7 @@ export async function POST(req: Request) {
       });
     }
 
-    // 3. Remove Developer with Reason + Delete Firebase Auth Account if No Remaining Seats
+    // 3. Remove Developer
     if (action === "remove_member") {
       if (!projectSlug || !developerEmail) {
         return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
@@ -304,7 +393,7 @@ export async function POST(req: Request) {
       });
     }
 
-    // 4. Reset User Password (by Manager or Super Admin)
+    // 4. Reset User Password
     if (action === "reset_password") {
       if (!targetEmail) {
         return NextResponse.json({ error: "Target email is required" }, { status: 400 });
@@ -348,7 +437,7 @@ export async function POST(req: Request) {
       }
     }
 
-    // 5. Super Admin: Force-Regenerate Project Access Code
+    // 5. Force-Regenerate Project Access Code
     if (action === "regenerate_code") {
       if (!projectSlug) {
         return NextResponse.json({ error: "Project slug is required" }, { status: 400 });
@@ -361,7 +450,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: true, accessCode: newCode });
     }
 
-    // 6. Super Admin: Clear Custom Branding (if broken logo or abuse)
+    // 6. Clear Custom Branding
     if (action === "clear_branding") {
       if (!projectSlug) {
         return NextResponse.json({ error: "Project slug is required" }, { status: 400 });
@@ -373,7 +462,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: true, message: "Branding reset to default TrussQA." });
     }
 
-    // 7. Super Admin: Delete Project & Associated Reports/Messages
+    // 7. Delete Project & Associated Reports/Messages
     if (action === "delete_project") {
       if (!projectSlug) {
         return NextResponse.json({ error: "Project slug is required" }, { status: 400 });
@@ -386,22 +475,56 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: true, message: `Deleted project ${projectSlug}` });
     }
 
-    // 8. Super Admin: Suspend / Reactivate Project
+    // 8. Suspend / Reactivate Project + Save Reason + Email Owner
     if (action === "toggle_suspend") {
       if (!projectSlug) {
         return NextResponse.json({ error: "Project slug is required" }, { status: 400 });
       }
+
+      const targetProject = await db.collection("projects").findOne({ slug: projectSlug });
+      if (!targetProject) {
+        return NextResponse.json({ error: "Project not found" }, { status: 404 });
+      }
+
       const nextState = Boolean(isSuspended);
+      const cleanReason = nextState
+        ? (reason || "Administrative review. Please contact TrussQA support.").trim()
+        : "";
+
       await db.collection("projects").updateOne(
         { slug: projectSlug },
-        { $set: { isSuspended: nextState, updatedAt: new Date() } }
+        {
+          $set: {
+            isSuspended: nextState,
+            suspensionReason: cleanReason,
+            suspendedAt: nextState ? new Date() : null,
+            updatedAt: new Date(),
+          },
+        }
       );
+
+      // Email the project owner
+      if (targetProject.ownerEmail) {
+        try {
+          await sendSuspensionStatusEmail({
+            to: targetProject.ownerEmail,
+            projectName: targetProject.name || projectSlug,
+            projectSlug: targetProject.slug,
+            isSuspended: nextState,
+            reason: cleanReason,
+          });
+        } catch (mailErr) {
+          console.error("Suspension notification email failed:", mailErr);
+        }
+      }
+
       return NextResponse.json({
         success: true,
         isSuspended: nextState,
+        suspensionReason: cleanReason,
         message: nextState
-          ? `Project "${projectSlug}" has been suspended.`
-          : `Project "${projectSlug}" has been reactivated.`,
+          ? `Project "${projectSlug}" suspended and owner emailed.`
+          : `Project "${projectSlug}" reactivated and owner notified.`,
       });
     }
 

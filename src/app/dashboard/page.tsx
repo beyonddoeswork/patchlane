@@ -7,31 +7,32 @@ import { useRouter } from "next/navigation";
 import { getAuth, deleteUser } from "firebase/auth";
 import { motion, AnimatePresence } from "framer-motion";
 import { HoldToDeleteAccount } from "@/components/HoldToDeleteAccount";
-import { 
-  LogOut, 
-  ExternalLink, 
-  Smartphone, 
-  Layers, 
-  RefreshCw, 
-  Plus, 
-  Download, 
-  Trash2, 
-  Copy, 
-  Check, 
-  Users, 
-  UserPlus, 
-  ShieldCheck, 
-  UserX, 
-  MessageSquare, 
-  Send, 
-  KeyRound, 
-  Activity, 
-  FileCheck, 
-  DollarSign, 
-  Clock, 
-  CheckCircle2, 
+import {
+  LogOut,
+  ExternalLink,
+  Smartphone,
+  Layers,
+  RefreshCw,
+  Plus,
+  Download,
+  Trash2,
+  Copy,
+  Check,
+  Users,
+  UserPlus,
+  ShieldCheck,
+  UserX,
+  MessageSquare,
+  Send,
+  KeyRound,
+  Activity,
+  FileCheck,
+  DollarSign,
+  Clock,
+  CheckCircle2,
   Palette,
-  X 
+  AlertTriangle,
+  X,
 } from "lucide-react";
 
 interface ProjectMember {
@@ -52,6 +53,8 @@ interface Project {
   accessCode?: string;
   ownerEmail?: string;
   currentUserRole?: "owner" | "agency_admin" | "developer";
+  isSuspended?: boolean;
+  suspensionReason?: string;
   assignedDevelopers?: ProjectMember[];
   branding?: ProjectBranding | null;
 }
@@ -726,7 +729,6 @@ export default function Dashboard() {
     <div className="min-h-screen bg-slate-100 flex flex-col relative overflow-x-hidden">
       <header className="bg-white border-b border-slate-200 px-6 py-3.5 flex items-center justify-between sticky top-0 z-30">
         <div className="flex items-center gap-4">
-
           <div className="h-5 w-px bg-slate-200 hidden sm:block" />
 
           <button
@@ -804,7 +806,7 @@ export default function Dashboard() {
               >
                 {projects.map((p) => (
                   <option key={p.slug} value={p.slug}>
-                    {p.name} ({p.slug})
+                    {p.name} ({p.slug}){p.isSuspended ? " — Suspended" : ""}
                   </option>
                 ))}
               </select>
@@ -943,6 +945,33 @@ export default function Dashboard() {
 
       <div className="flex-1 flex overflow-hidden">
         <main className="max-w-6xl w-full mx-auto p-6 flex-1 transition-all">
+          {activeProject?.isSuspended && (
+            <div className="mb-5 p-4 rounded-2xl bg-rose-50 border border-rose-200 flex flex-wrap items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <div className="w-9 h-9 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0 mt-0.5">
+                  <AlertTriangle className="w-4 h-4" />
+                </div>
+                <div className="space-y-1">
+                  <p className="text-sm font-bold text-rose-900">
+                    This project has been suspended
+                  </p>
+                  <p className="text-xs text-rose-700 leading-relaxed">
+                    {activeProject.suspensionReason
+                      ? `Reason: ${activeProject.suspensionReason}`
+                      : "Access to this workspace's client portal is temporarily paused."}
+                    {" "}Please contact TrussQA to resolve this and restore access.
+                  </p>
+                </div>
+              </div>
+              <Link
+                href="/contact"
+                className="text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white px-4 py-2 rounded-lg transition shrink-0"
+              >
+                Contact TrussQA
+              </Link>
+            </div>
+          )}
+
           <div className="flex justify-between items-center mb-6">
             <div>
               <h2 className="text-base font-semibold text-slate-800">
@@ -1614,7 +1643,7 @@ export default function Dashboard() {
           <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="bg-white rounded-xl max-w-md w-full p-6 shadow-xl border border-slate-200">
             <h3 className="text-lg font-bold text-slate-900 mb-1">Create New Client Project</h3>
             <p className="text-xs text-slate-500 mb-4">Each project gets a globally unique URL slug and an auto-generated client access code.</p>
-            
+
             <form onSubmit={handleCreateProject} className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">Project Name</label>

@@ -65,6 +65,7 @@ interface ProjectRecord {
   accessCode?: string;
   branding?: { agencyName?: string; logoUrl?: string; accentColor?: string } | null;
   isSuspended?: boolean;
+  suspensionReason?: string;
   reportCount: number;
   assignedDevelopers: { email: string; role: string }[];
   createdAt?: string;
@@ -717,10 +718,18 @@ export default function AdminPage() {
 
   const handleToggleSuspend = async (slug: string, currentSuspended?: boolean) => {
     const nextState = !currentSuspended;
-    const msg = nextState
-      ? `Suspend "${slug}"? Its client portal will be paused until reactivated.`
-      : `Reactivate "${slug}"?`;
-    if (!confirm(msg)) return;
+    let reason = "";
+
+    if (nextState) {
+      const input = prompt(
+        `Enter the reason for suspending "${slug}" (this will be emailed to the owner and shown on their dashboard):`,
+        "Pending verification / administrative review."
+      );
+      if (input === null) return;
+      reason = input.trim() || "Administrative review. Please contact TrussQA support.";
+    } else {
+      if (!confirm(`Reactivate "${slug}" and notify the owner via email?`)) return;
+    }
 
     const res = await fetch("/api/admin/companies", {
       method: "POST",
@@ -729,13 +738,19 @@ export default function AdminPage() {
         action: "toggle_suspend",
         projectSlug: slug,
         isSuspended: nextState,
+        reason,
       }),
     });
     const data = await res.json();
     if (res.ok) {
       setProjects((prev) =>
-        prev.map((p) => (p.slug === slug ? { ...p, isSuspended: data.isSuspended } : p))
+        prev.map((p) =>
+          p.slug === slug
+            ? { ...p, isSuspended: data.isSuspended, suspensionReason: data.suspensionReason }
+            : p
+        )
       );
+      alert(data.message);
     } else {
       alert(data.error || "Failed to update suspension state.");
     }
@@ -1131,7 +1146,10 @@ export default function AdminPage() {
                               <div className="flex items-center gap-2">
                                 <p className="font-bold text-slate-900">{p.name}</p>
                                 {p.isSuspended && (
-                                  <span className="text-[10px] font-bold uppercase bg-rose-100 text-rose-700 px-1.5 py-0.5 rounded">
+                                  <span
+                                    title={p.suspensionReason || "Suspended"}
+                                    className="text-[10px] font-bold uppercase bg-rose-100 text-rose-700 px-1.5 py-0.5 rounded"
+                                  >
                                     Suspended
                                   </span>
                                 )}

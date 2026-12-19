@@ -79,7 +79,9 @@ export async function GET(req: Request) {
           {
             valid: false,
             suspended: true,
-            error: "This workspace is currently paused. Please contact your agency.",
+            error: project.suspensionReason
+              ? `This workspace has been suspended: ${project.suspensionReason}`
+              : "This workspace is currently paused. Please contact your agency.",
           },
           { status: 403 }
         );
@@ -174,6 +176,7 @@ export async function GET(req: Request) {
           ownerEmail: p.ownerEmail,
           currentUserRole,
           isSuspended: Boolean(p.isSuspended),
+          suspensionReason: p.suspensionReason || "",
           assignedDevelopers: p.assignedDevelopers || [],
           branding: sanitizeBranding(p.branding),
           createdAt: p.createdAt,
@@ -223,6 +226,7 @@ export async function POST(req: Request) {
       accessCode,
       ownerEmail: cleanEmail,
       isSuspended: false,
+      suspensionReason: "",
       assignedDevelopers: [
         {
           email: cleanEmail,
