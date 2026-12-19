@@ -111,7 +111,7 @@ export default function Home() {
               <div className="flex items-center gap-2">
                 <span className="text-xs font-semibold text-slate-500 uppercase">Project:</span>
                 <span className="bg-white border border-slate-300 text-slate-800 text-xs font-bold px-3 py-1.5 rounded-lg shadow-2xs">
-                  Nike Store Launch (/report/nike-launch)
+                  Test Store Launch (/report/test-launch)
                 </span>
               </div>
               <div className="flex items-center gap-2">
