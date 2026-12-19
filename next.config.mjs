@@ -1,11 +1,11 @@
 /** @type {import('next').NextConfig} */
 
-// Define CSP directives allowing self, Firebase Auth/API, Google APIs, and inline styles for Tailwind/Next.js
+// Define CSP directives allowing self, Firebase Auth/API, Google APIs, external HTTPS images, and inline styles for Tailwind/Next.js
 const cspHeader = `
   default-src 'self';
   script-src 'self' 'unsafe-eval' 'unsafe-inline' https://apis.google.com https://*.firebaseio.com;
   style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
-  img-src 'self' blob: data: https://*.googleusercontent.com https://firebasestorage.googleapis.com;
+  img-src 'self' blob: data: https:;
   font-src 'self' https://fonts.gstatic.com;
   connect-src 'self' https://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.googleapis.com wss://*.firebaseio.com;
   frame-src 'self' https://*.firebaseapp.com;
