@@ -50,7 +50,7 @@ export default function TermsPage() {
               These Terms of Service (&quot;Terms&quot;) govern access to and use of the TrussQA website, application, client portals, and related services (&quot;Service&quot;).
             </p>
             <p>
-              The Service is operated by <strong>[FULL LEGAL NAME OF OPERATOR]</strong>, [an individual / sole proprietor / company incorporated under the laws of India, with its registered or principal place of business at [FULL POSTAL ADDRESS, Jaipur, Rajasthan, India]] (&quot;TrussQA&quot;, &quot;we&quot;, &quot;us&quot;, or &quot;our&quot;).
+              The Service is operated by <strong>TrussQA</strong>, [an individual / sole proprietor / company incorporated under the laws of India, with its registered or principal place of business at (Only Accepting Email, for requirment please mail us to share private address on Email)] (&quot;TrussQA&quot;, &quot;we&quot;, &quot;us&quot;, or &quot;our&quot;).
             </p>
             <p>
               These Terms form an electronic contract between the operator and the person or organisation accepting them. Electronic records and contracts are recognised under applicable Indian law, including the <strong>Information Technology Act, 2000</strong> and the <strong>Indian Contract Act, 1872</strong>.
@@ -226,7 +226,7 @@ export default function TermsPage() {
               11. Intellectual Property
             </h2>
             <p>
-              The Service, including its software, source code, visual design, interface, branding, documentation, and underlying technology, is owned by or licensed to <strong>[FULL LEGAL NAME OF OPERATOR]</strong> and protected by applicable intellectual property laws. Except for the limited right to use the Service under the EULA, no ownership rights are transferred to you.
+              The Service, including its software, source code, visual design, interface, branding, documentation, and underlying technology, is owned by or licensed to <strong>TrussQA</strong> and protected by applicable intellectual property laws. Except for the limited right to use the Service under the EULA, no ownership rights are transferred to you.
             </p>
             <p>
               You must not use TrussQA&apos;s name, logo, or branding to suggest endorsement, partnership, or affiliation without prior written permission. Suggestions or feedback submitted about the Service may be used to improve the Service without payment or restriction, provided this does not transfer ownership of your User Content or confidential information.
@@ -280,7 +280,7 @@ export default function TermsPage() {
               To the maximum extent permitted by applicable law, neither party will be liable to the other for indirect or consequential loss, loss of anticipated profits, loss of business opportunity, or loss of goodwill arising from these Terms.
             </p>
             <p>
-              To the maximum extent permitted by applicable law, the aggregate liability of <strong>[FULL LEGAL NAME OF OPERATOR]</strong> arising out of or relating to the Service will not exceed the greater of: (a) the fees paid by you to TrussQA for the Service during the twelve (12) months immediately preceding the event giving rise to the claim; or (b) <strong>INR 1,000</strong>.
+              To the maximum extent permitted by applicable law, the aggregate liability of <strong>TrussQA</strong> arising out of or relating to the Service will not exceed the greater of: (a) the fees paid by you to TrussQA for the Service during the twelve (12) months immediately preceding the event giving rise to the claim; or (b) <strong>INR 1,000</strong>.
             </p>
             <p>
               This limitation does not apply to liability that cannot lawfully be limited or excluded, including liability for fraud or wilful misconduct.
@@ -292,7 +292,7 @@ export default function TermsPage() {
               16. Indemnity
             </h2>
             <p>
-              To the extent permitted by law, you agree to indemnify <strong>[FULL LEGAL NAME OF OPERATOR]</strong> against third-party claims, losses, and reasonable legal costs to the extent arising from: (a) your unlawful use of the Service; (b) your material breach of these Terms; (c) User Content you submit that infringes another person&apos;s rights or violates applicable law; (d) your failure to obtain necessary permissions or provide required notices for personal data you submit; or (e) a dispute between you and your own client, contractor, or employee.
+              To the extent permitted by law, you agree to indemnify <strong>TrussQA</strong> against third-party claims, losses, and reasonable legal costs to the extent arising from: (a) your unlawful use of the Service; (b) your material breach of these Terms; (c) User Content you submit that infringes another person&apos;s rights or violates applicable law; (d) your failure to obtain necessary permissions or provide required notices for personal data you submit; or (e) a dispute between you and your own client, contractor, or employee.
             </p>
             <p>
               We will give you reasonably prompt notice of a claim, allow you to participate in its defence, and not agree to a settlement imposing liability or an admission on you without your consent (not to be unreasonably withheld). This clause does not require you to indemnify us for our own unlawful conduct or liability that cannot lawfully be transferred.
@@ -309,9 +309,9 @@ export default function TermsPage() {
             </p>
             <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-1 text-slate-700">
               <div><strong>Grievance Officer / Contact:</strong> [NAME OR DESIGNATION]</div>
-              <div><strong>Operator:</strong> [FULL LEGAL NAME OF OPERATOR]</div>
+              <div><strong>Operator:</strong> TrussQA</div>
               <div><strong>Email:</strong> <a href="mailto:trussqa@gmail.com" className="font-mono text-indigo-600 hover:underline">trussqa@gmail.com</a></div>
-              <div><strong>Postal Address:</strong> [FULL POSTAL ADDRESS, Jaipur, Rajasthan, India]</div>
+              <div><strong>Postal Address:</strong> (Only Accepting Email, for requirment please mail us to share private address on Email)</div>
             </div>
             <p>
               We will acknowledge and address complaints within the timelines required by applicable law. Where the Information Technology (Intermediary Guidelines and Digital Media Ethics Code) Rules, 2021 apply, we follow the applicable grievance and takedown requirements.
@@ -350,9 +350,9 @@ export default function TermsPage() {
 
           <section className="border-t border-slate-100 pt-6 space-y-1 text-[11px] text-slate-500">
             <div><strong>Service:</strong> TrussQA</div>
-            <div><strong>Operator:</strong> [FULL LEGAL NAME OF OPERATOR]</div>
+            <div><strong>Operator:</strong> TrussQA</div>
             <div><strong>Email:</strong> <a href="mailto:trussqa@gmail.com" className="font-mono text-indigo-600 hover:underline">trussqa@gmail.com</a></div>
-            <div><strong>Address:</strong> [FULL POSTAL ADDRESS, Jaipur, Rajasthan, India]</div>
+            <div><strong>Address:</strong> (Only Accepting Email, for requirment please mail us to share private address on Email)</div>
             <div><strong>Website:</strong> <a href="https://trussqa.com" className="text-indigo-600 hover:underline">https://trussqa.com</a></div>
           </section>
         </div>

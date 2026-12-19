@@ -46,11 +46,11 @@ export default function PrivacyPage() {
               1. Who We Are
             </h2>
             <p>
-              This Privacy Policy explains how <strong>[FULL LEGAL NAME OF OPERATOR]</strong>, operating the TrussQA service (&quot;TrussQA&quot;, &quot;we&quot;, &quot;us&quot;, or &quot;our&quot;), collects, uses, stores, shares, and protects personal data when you use our website, application, workspaces, and client portals.
+              This Privacy Policy explains how <strong>TrussQA</strong>, operating the TrussQA service (&quot;TrussQA&quot;, &quot;we&quot;, &quot;us&quot;, or &quot;our&quot;), collects, uses, stores, shares, and protects personal data when you use our website, application, workspaces, and client portals.
             </p>
             <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-1 text-slate-700">
-              <div><strong>Operator:</strong> [FULL LEGAL NAME OF OPERATOR]</div>
-              <div><strong>Business Address:</strong> [FULL POSTAL ADDRESS, Jaipur, Rajasthan, India]</div>
+              <div><strong>Operator:</strong> TrussQA</div>
+              <div><strong>Business Address:</strong> (Only Accepting Email, for requirment please mail us to share private address on Email)</div>
               <div><strong>Privacy &amp; Grievance Contact:</strong> <a href="mailto:trussqa@gmail.com" className="font-mono text-indigo-600 hover:underline">trussqa@gmail.com</a></div>
             </div>
             <p>
@@ -206,9 +206,9 @@ export default function PrivacyPage() {
             </p>
             <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-1 text-slate-700">
               <div><strong>Privacy &amp; Grievance Contact:</strong> [NAME OR DESIGNATION]</div>
-              <div><strong>Operator:</strong> [FULL LEGAL NAME OF OPERATOR]</div>
+              <div><strong>Operator:</strong> TrussQA</div>
               <div><strong>Email:</strong> <a href="mailto:trussqa@gmail.com" className="font-mono text-indigo-600 hover:underline">trussqa@gmail.com</a></div>
-              <div><strong>Postal Address:</strong> [FULL POSTAL ADDRESS, Jaipur, Rajasthan, India]</div>
+              <div><strong>Postal Address:</strong> (Only Accepting Email, for requirment please mail us to share private address on Email)</div>
             </div>
             <p className="text-[11px] text-slate-400">
               We acknowledge and address grievances within the timelines required by applicable Indian law. Where any provision of this Policy conflicts with a mandatory legal requirement, the mandatory requirement will prevail.

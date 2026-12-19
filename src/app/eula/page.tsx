@@ -49,7 +49,7 @@ export default function EULAPage() {
                   1. Agreement and Acceptance
                 </strong>
                 <p className="text-[11px] leading-relaxed">
-                  This End User License Agreement (&quot;EULA&quot;) governs your access to and use of the TrussQA software, website, application, client portals, and related features (&quot;Software&quot;), operated by <strong>[FULL LEGAL NAME OF OPERATOR]</strong> ([LEGAL STATUS AND ADDRESS, Jaipur, Rajasthan, India]). This EULA supplements the{" "}
+                  This End User License Agreement (&quot;EULA&quot;) governs your access to and use of the TrussQA software, website, application, client portals, and related features (&quot;Software&quot;), operated by <strong>TrussQA</strong> ([LEGAL STATUS AND ADDRESS, Jaipur, Rajasthan, India]). This EULA supplements the{" "}
                   <Link href="/terms" className="underline font-semibold">Terms of Service</Link> and{" "}
                   <Link href="/privacy" className="underline font-semibold">Privacy Policy</Link>. By accepting this EULA or using a feature that expressly requires acceptance, you agree to be bound by it. If you use the Software on behalf of an organisation, you represent that you have authority to bind that organisation.
                 </p>
@@ -97,7 +97,7 @@ export default function EULAPage() {
               You retain ownership of the content and information you submit, and grant TrussQA the limited licence described in the Terms of Service to host, store, transmit, display, and process it to provide and secure the Software. You must ensure you have all necessary rights and permissions to submit User Content. Personal data processing is governed by the Privacy Policy and any applicable Data Processing Agreement.
             </p>
             <p>
-              The Software—including its source code, design, interface, trademarks, logos, documentation, and underlying technology—is owned by or licensed to <strong>[FULL LEGAL NAME OF OPERATOR]</strong>. You must not remove or alter any proprietary notices or branding displayed in the Software.
+              The Software—including its source code, design, interface, trademarks, logos, documentation, and underlying technology—is owned by or licensed to <strong>TrussQA</strong>. You must not remove or alter any proprietary notices or branding displayed in the Software.
             </p>
           </section>
 
@@ -140,10 +140,10 @@ export default function EULAPage() {
               To the maximum extent permitted by applicable law, neither party will be liable to the other for indirect or consequential loss, loss of anticipated profits, loss of business opportunity, or loss of goodwill arising from this EULA.
             </p>
             <p>
-              To the maximum extent permitted by applicable law, the aggregate liability of <strong>[FULL LEGAL NAME OF OPERATOR]</strong> arising out of or relating to this EULA will not exceed the greater of: (a) the fees paid by you to TrussQA for the Software during the twelve (12) months immediately preceding the event giving rise to the claim; or (b) <strong>INR 1,000</strong>. This limitation does not apply to liability that cannot lawfully be limited or excluded, including fraud or wilful misconduct.
+              To the maximum extent permitted by applicable law, the aggregate liability of <strong>TrussQA</strong> arising out of or relating to this EULA will not exceed the greater of: (a) the fees paid by you to TrussQA for the Software during the twelve (12) months immediately preceding the event giving rise to the claim; or (b) <strong>INR 1,000</strong>. This limitation does not apply to liability that cannot lawfully be limited or excluded, including fraud or wilful misconduct.
             </p>
             <p>
-              To the extent permitted by law, you agree to indemnify <strong>[FULL LEGAL NAME OF OPERATOR]</strong> against third-party claims, losses, and reasonable legal costs arising from your unlawful use of the Software, material breach of this EULA, infringing or unlawful User Content, failure to obtain permissions, or disputes with your clients, employees, or contractors. TrussQA will provide reasonably prompt notice and allow you to participate in the defence, and will not settle in a way that imposes liability or admission on you without your consent (not unreasonably withheld). You are not required to indemnify TrussQA for its own unlawful conduct.
+              To the extent permitted by law, you agree to indemnify <strong>TrussQA</strong> against third-party claims, losses, and reasonable legal costs arising from your unlawful use of the Software, material breach of this EULA, infringing or unlawful User Content, failure to obtain permissions, or disputes with your clients, employees, or contractors. TrussQA will provide reasonably prompt notice and allow you to participate in the defence, and will not settle in a way that imposes liability or admission on you without your consent (not unreasonably withheld). You are not required to indemnify TrussQA for its own unlawful conduct.
             </p>
           </section>
 
@@ -170,9 +170,9 @@ export default function EULAPage() {
 
           <section className="border-t border-slate-100 pt-6 space-y-1 text-[11px] text-slate-500">
             <div><strong>Service:</strong> TrussQA</div>
-            <div><strong>Operator:</strong> [FULL LEGAL NAME OF OPERATOR]</div>
+            <div><strong>Operator:</strong> TrussQA</div>
             <div><strong>Email:</strong> <a href="mailto:trussqa@gmail.com" className="font-mono text-indigo-600 hover:underline">trussqa@gmail.com</a></div>
-            <div><strong>Address:</strong> [FULL POSTAL ADDRESS, Jaipur, Rajasthan, India]</div>
+            <div><strong>Address:</strong> (Only Accepting Email, for requirment please mail us to share private address on Email)</div>
             <div><strong>Website:</strong> <a href="https://trussqa.com" className="text-indigo-600 hover:underline">https://trussqa.com</a></div>
           </section>
         </div>
