@@ -12,7 +12,7 @@ function getTransporter() {
     secure: Number(process.env.SMTP_PORT) === 465,
     auth: {
       user: process.env.SMTP_USER,
-      pass: process.env.SMTP_PASS,
+      pass: process.env.SMTP_PASSWORD || process.env.SMTP_PASS,
     },
   });
 }
@@ -81,7 +81,9 @@ export async function GET() {
         connected: true,
         latencyMs: dbLatencyMs,
       },
-      smtpConfigured: Boolean(process.env.SMTP_USER && process.env.SMTP_PASS),
+      smtpConfigured: Boolean(
+        process.env.SMTP_USER && (process.env.SMTP_PASSWORD || process.env.SMTP_PASS)
+      ),
       diagnostics: {
         stuckPendingQuotes,
         totalReports,
@@ -107,15 +109,17 @@ export async function POST(req: Request) {
     const body = await req.json();
     const { action, testEmail, mode, recipientEmail, subject, message, category } = body;
 
-    if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
+    const smtpPass = process.env.SMTP_PASSWORD || process.env.SMTP_PASS;
+    if (!process.env.SMTP_USER || !smtpPass) {
       return NextResponse.json(
-        { error: "SMTP credentials (SMTP_USER / SMTP_PASS) are not configured in .env" },
+        { error: "SMTP credentials (SMTP_USER / SMTP_PASSWORD) are not configured in .env" },
         { status: 500 }
       );
     }
 
     const transporter = getTransporter();
-    const fromAddress = `"TrussQA Ops" <${process.env.SMTP_FROM || process.env.SMTP_USER}>`;
+    const fromAddress =
+      process.env.SMTP_FROM || `"TrussQA Ops" <${process.env.SMTP_USER}>`;
 
     // 1. Test SMTP Connection
     if (action === "test_smtp") {
