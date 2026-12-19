@@ -35,7 +35,7 @@ export default function TermsPage() {
           <p className="text-xs text-slate-500 mt-1">
             Last Updated: {lastUpdated} &bull; Effective Date: {effectiveDate} &bull; Website:{" "}
             <a href="https://trussqa.vercel.app" className="text-indigo-600 hover:underline">
-              trussqa.com
+              https://trussqa.vercel.app
             </a>
           </p>
         </div>
