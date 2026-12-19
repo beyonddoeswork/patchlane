@@ -6,6 +6,7 @@ import { ArrowLeft, ShieldAlert, FileText, Lock, Scale, AlertOctagon } from "luc
 
 export default function EULAPage() {
   const lastUpdated = "December 19, 2026";
+  const effectiveDate = "December 19, 2026";
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 selection:bg-indigo-600 selection:text-white">
@@ -31,7 +32,12 @@ export default function EULAPage() {
             <span>End User License Agreement (India)</span>
           </div>
           <h1 className="text-3xl font-black text-slate-900 tracking-tight">End User License Agreement (EULA)</h1>
-          <p className="text-xs text-slate-500 mt-1">Last Updated: {lastUpdated}</p>
+          <p className="text-xs text-slate-500 mt-1">
+            Last Updated: {lastUpdated} &bull; Effective Date: {effectiveDate} &bull; Website:{" "}
+            <a href="https://trussqa.com" className="text-indigo-600 hover:underline">
+              trussqa.com
+            </a>
+          </p>
         </div>
 
         <div className="bg-white border border-slate-200 rounded-2xl p-8 sm:p-10 shadow-sm space-y-8 text-xs leading-relaxed text-slate-600">
@@ -40,13 +46,12 @@ export default function EULAPage() {
               <AlertOctagon className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
               <div>
                 <strong className="block text-xs font-bold uppercase tracking-wider mb-1">
-                  Important Notice — Read Carefully Before Using TrussQA
+                  1. Agreement and Acceptance
                 </strong>
                 <p className="text-[11px] leading-relaxed">
-                  By accessing, creating an account, signing in, submitting a bug report, or using TrussQA at{" "}
-                  <span className="font-mono">trussqa.vercel.app</span> (and associated subdomains or deployments), you confirm that you have read, understood, and agreed to be legally bound by this EULA, our{" "}
-                  <Link href="/terms" className="underline font-semibold">Terms of Service</Link>, and our{" "}
-                  <Link href="/privacy" className="underline font-semibold">Privacy Policy</Link>. This Agreement constitutes an electronic contract under the <strong>Information Technology Act, 2000</strong> and the <strong>Indian Contract Act, 1872</strong>.
+                  This End User License Agreement (&quot;EULA&quot;) governs your access to and use of the TrussQA software, website, application, client portals, and related features (&quot;Software&quot;), operated by <strong>[FULL LEGAL NAME OF OPERATOR]</strong> ([LEGAL STATUS AND ADDRESS, Jaipur, Rajasthan, India]). This EULA supplements the{" "}
+                  <Link href="/terms" className="underline font-semibold">Terms of Service</Link> and{" "}
+                  <Link href="/privacy" className="underline font-semibold">Privacy Policy</Link>. By accepting this EULA or using a feature that expressly requires acceptance, you agree to be bound by it. If you use the Software on behalf of an organisation, you represent that you have authority to bind that organisation.
                 </p>
               </div>
             </div>
@@ -55,104 +60,120 @@ export default function EULAPage() {
           <section className="space-y-3">
             <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
               <FileText className="w-4 h-4 text-indigo-600" />
-              1. Grant of Limited License
+              2. Limited Licence
             </h2>
             <p>
-              Subject to your compliance with this Agreement, TrussQA grants you a revocable, non-exclusive, non-transferable,
-              non-sublicensable, limited license to access and use the TrussQA web application solely for tracking software issues,
-              managing client feedback, logging workflow approvals, and collaborating with assigned agency developers.
+              Subject to your compliance with this EULA and the Terms of Service, TrussQA grants you a limited, non-exclusive, non-transferable, and revocable licence to access and use the Software for your internal business or professional purposes, including creating and managing project workspaces, collecting client feedback, recording software issues, managing workflow approvals and project communications, exporting reports, and collaborating with authorised workspace members.
             </p>
             <p>
-              This is a license grant, not a transfer of title. TrussQA retains complete, exclusive ownership of all intellectual property rights, source code, designs, algorithms, trademarks, and documentation.
+              This licence does not transfer ownership of the Software or any intellectual property rights to you. You may allow your authorised employees, contractors, and clients to interact with the Software through the access methods provided by TrussQA, subject to the Terms of Service and workspace permissions.
             </p>
           </section>
 
           <section className="space-y-3">
             <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
               <Lock className="w-4 h-4 text-indigo-600" />
-              2. License Restrictions
+              3. Licence Restrictions
             </h2>
-            <p>You agree not to, and will not permit any third party to:</p>
+            <p>Except where applicable law expressly permits otherwise, you must not:</p>
             <ul className="list-disc pl-5 space-y-1.5">
-              <li>Decompile, reverse-engineer, disassemble, or attempt to derive the source code of TrussQA.</li>
-              <li>Rent, lease, lend, resell, distribute, sublicense, or commercially exploit access without prior written approval.</li>
-              <li>Circumvent, disable, or tamper with security controls, API rate limits, access codes, or Firebase authentication.</li>
-              <li>Use bots, crawlers, or scrapers to harvest data from any workspace or client report endpoint.</li>
-              <li>Transmit malware, unlawful content, or unredacted sensitive personal data (passwords, API keys, payment card numbers, Aadhaar/PAN/government IDs) through tickets, attachments, or chat.</li>
+              <li>Copy, modify, adapt, or create derivative works of the Software.</li>
+              <li>Reverse-engineer, decompile, or disassemble the Software to derive source code.</li>
+              <li>Sell, rent, lease, sublicense, or distribute the Software as a standalone product.</li>
+              <li>Circumvent authentication, access codes, rate limits, or other security controls.</li>
+              <li>Use unauthorised bots, crawlers, or scrapers to collect information from the Software.</li>
+              <li>Interfere with the operation, availability, or security of the Software.</li>
+              <li>Distribute malware, unlawful material, or content that infringes another person&apos;s rights.</li>
+              <li>Access another user&apos;s workspace or data without authorisation.</li>
             </ul>
+            <p>Nothing in this EULA restricts a right that cannot lawfully be restricted under applicable law.</p>
+          </section>
+
+          <section className="space-y-3">
+            <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
+              4. User Content, Data &amp; Intellectual Property
+            </h2>
+            <p>
+              You retain ownership of the content and information you submit, and grant TrussQA the limited licence described in the Terms of Service to host, store, transmit, display, and process it to provide and secure the Software. You must ensure you have all necessary rights and permissions to submit User Content. Personal data processing is governed by the Privacy Policy and any applicable Data Processing Agreement.
+            </p>
+            <p>
+              The Software—including its source code, design, interface, trademarks, logos, documentation, and underlying technology—is owned by or licensed to <strong>[FULL LEGAL NAME OF OPERATOR]</strong>. You must not remove or alter any proprietary notices or branding displayed in the Software.
+            </p>
+          </section>
+
+          <section className="space-y-3">
+            <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
+              5. Third-Party Services &amp; AI-Assisted Functionality
+            </h2>
+            <p>
+              The Software relies on third-party providers for hosting, authentication, storage, email delivery, and integrations, which have their own terms and availability conditions. Where AI-assisted features are made available, outputs may be probabilistic, incomplete, or inaccurate, must be independently reviewed before reliance, and do not constitute legal, accounting, tax, security, or professional advice.
+            </p>
+          </section>
+
+          <section className="space-y-3">
+            <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
+              6. No Legal or Professional Advice
+            </h2>
+            <p>
+              The Software is a workflow and communications tool and does not provide legal, tax, accounting, or professional advice. Issue labels, approval records, audit hashes, reports, and quote summaries do not independently determine contractual rights or obligations between an agency and its client. Agencies and their clients remain responsible for their own contracts, scope definitions, approvals, invoices, taxes, and disputes.
+            </p>
           </section>
 
           <section className="space-y-3">
             <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
               <ShieldAlert className="w-4 h-4 text-indigo-600" />
-              3. Disclaimer of Warranties (&quot;AS-IS&quot; &amp; &quot;AS-AVAILABLE&quot;)
+              7. Disclaimer of Warranties
             </h2>
-            <p className="font-semibold text-slate-800 uppercase">
-              To the maximum extent permitted under Indian law, TrussQA provides the software, client portals, diagnostics, AI-assisted features, and email notifications strictly on an &quot;AS IS&quot; and &quot;AS AVAILABLE&quot; basis, with all faults and without warranty of any kind.
+            <p>
+              To the maximum extent permitted by applicable law, the Software is provided on an &quot;as available&quot; basis. We do not warrant uninterrupted, error-free operation, compatibility with every system, freedom from data loss or security incidents, or the accuracy of technical diagnostics, AI-generated outputs, email delivery, audit records, or workflow classifications.
             </p>
             <p>
-              TrussQA disclaims all express, implied, and statutory warranties, including merchantability, fitness for a particular purpose, accuracy of client diagnostics or AI-generated outputs, system uptime, and non-infringement. TrussQA makes no guarantee that SHA-256 audit hashes qualify as certified statutory e-signatures under the Information Technology Act, 2000, or that third-party SMTP emails will bypass spam filters.
-            </p>
-          </section>
-
-          <section className="space-y-3">
-            <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
-              <Scale className="w-4 h-4 text-indigo-600" />
-              4. Limitation of Liability &amp; Damages Cap
-            </h2>
-            <p className="font-semibold text-slate-800 uppercase">
-              To the maximum extent permitted by applicable law, TrussQA, its founders, contractors, and suppliers shall not be liable for any indirect, incidental, consequential, special, punitive, or exemplary damages (including loss of agency profits, business interruption, loss of client contracts, or data loss), even if advised of the possibility of such damages.
-            </p>
-            <p>
-              In all events, TrussQA&apos;s total aggregate liability arising out of or relating to this Agreement shall be strictly limited to the greater of: (i) the total fees actually paid by you to TrussQA in the twelve (12) months preceding the claim, or (ii) <strong>INR ₹1,000</strong> (or USD $10.00 equivalent).
+              A SHA-256 hash or workflow receipt is a technical record. It is <strong>not</strong> a certified electronic or digital signature under Section 3A or Section 35 of the Information Technology Act, 2000 (nor under ESIGN/eIDAS), and is not by itself a guarantee of identity, consent, authenticity, or legal enforceability. Nothing in this EULA excludes a warranty or right that cannot lawfully be excluded.
             </p>
           </section>
 
           <section className="space-y-3">
             <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
-              5. Third-Party Dispute Disclaimer
+              8. Limitation of Liability &amp; Indemnification
             </h2>
             <p>
-              TrussQA is solely a communications and workflow tool and is not a party to any contract, scope statement, warranty clause, or milestone agreement between an agency and its clients. TrussQA bears zero liability for fee disputes, refunds, litigation, or non-payment arising from ticket classifications (Warranty Defect vs. Billable Scope Expansion).
+              To the maximum extent permitted by applicable law, neither party will be liable to the other for indirect or consequential loss, loss of anticipated profits, loss of business opportunity, or loss of goodwill arising from this EULA.
+            </p>
+            <p>
+              To the maximum extent permitted by applicable law, the aggregate liability of <strong>[FULL LEGAL NAME OF OPERATOR]</strong> arising out of or relating to this EULA will not exceed the greater of: (a) the fees paid by you to TrussQA for the Software during the twelve (12) months immediately preceding the event giving rise to the claim; or (b) <strong>INR 1,000</strong>. This limitation does not apply to liability that cannot lawfully be limited or excluded, including fraud or wilful misconduct.
+            </p>
+            <p>
+              To the extent permitted by law, you agree to indemnify <strong>[FULL LEGAL NAME OF OPERATOR]</strong> against third-party claims, losses, and reasonable legal costs arising from your unlawful use of the Software, material breach of this EULA, infringing or unlawful User Content, failure to obtain permissions, or disputes with your clients, employees, or contractors. TrussQA will provide reasonably prompt notice and allow you to participate in the defence, and will not settle in a way that imposes liability or admission on you without your consent (not unreasonably withheld). You are not required to indemnify TrussQA for its own unlawful conduct.
             </p>
           </section>
 
           <section className="space-y-3">
             <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
-              6. Indemnification
+              9. Suspension, Termination &amp; Force Majeure
             </h2>
             <p>
-              You agree to defend, indemnify, and hold harmless TrussQA and its founders, agents, and licensors from any claims, liabilities, damages, penalties, losses, and reasonable legal fees arising out of: (a) your breach of this EULA or applicable Indian law; (b) content or screenshots uploaded to your workspaces; or (c) disputes between you and your clients or contractors.
+              You may stop using the Software and close your account in accordance with the Terms of Service. TrussQA may suspend or terminate your licence where reasonably necessary due to material breach, unlawful activity, security risk, fraud, or legal requirements, providing notice and a cure opportunity where reasonably practicable (or acting immediately for urgent risks). We are not liable for delays or outages caused by events beyond our reasonable control (force majeure).
             </p>
           </section>
 
           <section className="space-y-3">
             <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
-              7. Governing Law, Arbitration &amp; Jurisdiction
+              10. Governing Law, Disputes &amp; Relationship of Documents
             </h2>
             <p>
-              This Agreement is governed by the laws of the <strong>Republic of India</strong>. Any dispute not resolved amicably within 30 days by emailing{" "}
-              <a href="mailto:trussqa@gmail.com" className="font-mono text-indigo-600 hover:underline">trussqa@gmail.com</a>{" "}
-              shall be settled by binding individual arbitration by a sole arbitrator under the <strong>Arbitration and Conciliation Act, 1996</strong> (as amended). The seat and venue of arbitration shall be <strong>Jaipur, Rajasthan, India</strong>, in English. Subject to arbitration, competent courts in Jaipur, Rajasthan, India shall have exclusive jurisdiction.
+              This EULA is governed by the laws of India. Disputes not resolved in good faith within thirty (30) days of written notice may be referred to arbitration under the <strong>Arbitration and Conciliation Act, 1996</strong> (as amended). The parties will mutually agree on an independent sole arbitrator; failing agreement, the arbitrator will be appointed under Section 11 of the Act. The seat of arbitration will be <strong>Jaipur, Rajasthan, India</strong>, in English. Subject to arbitration and non-excludable jurisdiction, competent courts at Jaipur, Rajasthan have jurisdiction.
+            </p>
+            <p>
+              This EULA must be read together with the Terms of Service and Privacy Policy. If there is a conflict, a signed DPA prevails for data-processing matters, a signed order form prevails for commercial terms, and otherwise this EULA governs the limited software licence. If any provision is unenforceable, the rest remains effective, and failure to enforce a provision is not a waiver.
             </p>
           </section>
 
-          <section className="space-y-3">
-            <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
-              8. Termination &amp; Severability
-            </h2>
-            <p>
-              You may terminate this Agreement at any time by permanently deleting your account from your dashboard settings. TrussQA may terminate your license immediately without notice if you violate any provision of this Agreement. If any provision is held unenforceable, the remaining provisions shall remain in full force and effect.
-            </p>
-          </section>
-
-          <section className="border-t border-slate-100 pt-6">
-            <p className="text-[11px] text-slate-400">
-              For legal inquiries regarding this End User License Agreement, contact:{" "}
-              <a href="mailto:trussqa@gmail.com" className="font-mono text-indigo-600 hover:underline">
-                trussqa@gmail.com
-              </a>.
-            </p>
+          <section className="border-t border-slate-100 pt-6 space-y-1 text-[11px] text-slate-500">
+            <div><strong>Service:</strong> TrussQA</div>
+            <div><strong>Operator:</strong> [FULL LEGAL NAME OF OPERATOR]</div>
+            <div><strong>Email:</strong> <a href="mailto:trussqa@gmail.com" className="font-mono text-indigo-600 hover:underline">trussqa@gmail.com</a></div>
+            <div><strong>Address:</strong> [FULL POSTAL ADDRESS, Jaipur, Rajasthan, India]</div>
+            <div><strong>Website:</strong> <a href="https://trussqa.com" className="text-indigo-600 hover:underline">https://trussqa.com</a></div>
           </section>
         </div>
       </main>
