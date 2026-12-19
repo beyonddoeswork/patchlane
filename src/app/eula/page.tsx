@@ -44,7 +44,7 @@ export default function EULAPage() {
                 </strong>
                 <p className="text-[11px] leading-relaxed">
                   By accessing, creating an account, signing in, submitting a bug report, or using the TrussQA platform located at{" "}
-                  <span className="font-mono">trussqa.com</span> (and any associated subdomains or deployments), you confirm that you have read, understood, and agreed to be legally bound by this End User License Agreement, our{" "}
+                  <span className="font-mono">trussqa.vercel.app</span> (and any associated subdomains or deployments), you confirm that you have read, understood, and agreed to be legally bound by this End User License Agreement, our{" "}
                   <Link href="/terms" className="underline font-semibold">Terms of Service</Link>, and our{" "}
                   <Link href="/privacy" className="underline font-semibold">Privacy Policy</Link>. If you do not accept these terms, do not access or use this software.
                 </p>
