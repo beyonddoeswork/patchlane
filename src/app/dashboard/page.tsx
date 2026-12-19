@@ -561,7 +561,12 @@ export default function Dashboard() {
       markdown += `- **Actual**: ${r.actual || "N/A"}\n`;
       markdown += `- **Submitted By**: ${r.clientEmail || "Anonymous"}\n`;
       if (r.scopeApproval?.signOff) {
-        markdown += `- **Scope Sign-off**: Approved by ${r.scopeApproval.signOff.clientName} (${r.scopeApproval.signOff.clientEmail}) on ${new Date(r.scopeApproval.signOff.signedAt).toLocaleString()} (Audit Hash: ${r.scopeApproval.signOff.auditToken})\n`;
+        const s = r.scopeApproval.signOff;
+        const sName = s.clientName || s.signerName || s.name || s.signedBy || "Not recorded";
+        const sEmail = s.clientEmail || s.signerEmail || s.email || "Not recorded";
+        const sToken = s.auditToken || s.hash || "N/A";
+        const sDate = s.signedAt ? new Date(s.signedAt).toLocaleString() : "Not recorded";
+        markdown += `- **Scope Sign-off**: Approved by ${sName} (${sEmail}) on ${sDate} (Audit Hash: ${sToken})\n`;
       }
       if (r.clientMeta) {
         markdown += `- **Client Specs**: Resolution: ${r.clientMeta.screenResolution}, Viewport: ${r.clientMeta.viewport}\n`;
@@ -1647,50 +1652,92 @@ export default function Dashboard() {
 
       {showAuditModal && activeAuditRecord && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
-          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="bg-white rounded-xl max-w-md w-full p-6 shadow-xl border border-slate-200">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="bg-white rounded-xl max-w-md w-full p-6 shadow-xl border border-slate-200"
+          >
             <div className="flex items-center gap-2 mb-3">
               <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
                 <ShieldCheck className="w-4 h-4" />
               </div>
               <div>
                 <h3 className="text-base font-bold text-slate-900">Digital Sign-Off Audit Record</h3>
-                <p className="text-[11px] text-slate-500">Legal proof of scope and fee acceptance</p>
+                <p className="text-[11px] text-slate-500">Technical audit log of scope and fee acceptance</p>
               </div>
             </div>
 
-            <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2.5 text-xs text-slate-700">
-              <div>
-                <span className="text-slate-400 block text-[10px] uppercase font-bold">Authorized Signer</span>
-                <span className="font-semibold text-slate-900">{activeAuditRecord.clientName}</span>
-              </div>
+            {(() => {
+              const signerName =
+                activeAuditRecord.clientName ||
+                activeAuditRecord.signerName ||
+                activeAuditRecord.name ||
+                activeAuditRecord.signedBy ||
+                activeAuditRecord.authorizedBy ||
+                activeAuditRecord.client?.name ||
+                "Not recorded";
 
-              <div>
-                <span className="text-slate-400 block text-[10px] uppercase font-bold">Signer Contact</span>
-                <span className="font-mono text-slate-800">{activeAuditRecord.clientEmail} • {activeAuditRecord.clientPhone}</span>
-              </div>
+              const signerEmail =
+                activeAuditRecord.clientEmail ||
+                activeAuditRecord.signerEmail ||
+                activeAuditRecord.email ||
+                activeAuditRecord.client?.email ||
+                "";
 
-              <div>
-                <span className="text-slate-400 block text-[10px] uppercase font-bold">Execution Timestamp</span>
-                <span className="font-mono text-slate-800">{new Date(activeAuditRecord.signedAt).toLocaleString()}</span>
-              </div>
+              const signerPhone =
+                activeAuditRecord.clientPhone ||
+                activeAuditRecord.signerPhone ||
+                activeAuditRecord.phone ||
+                activeAuditRecord.client?.phone ||
+                "";
 
-              <div>
-                <span className="text-slate-400 block text-[10px] uppercase font-bold">IP Address & Network Signature</span>
-                <span className="font-mono text-slate-800">{activeAuditRecord.ipAddress}</span>
-              </div>
+              const contactDisplay = [signerEmail, signerPhone].filter(Boolean).join(" • ") || "Not recorded";
 
-              <div>
-                <span className="text-slate-400 block text-[10px] uppercase font-bold">Declaration Accepted</span>
-                <span className="italic text-slate-600">"{activeAuditRecord.declaration}"</span>
-              </div>
+              const declarationText =
+                activeAuditRecord.declaration ||
+                activeAuditRecord.declarationText ||
+                activeAuditRecord.acceptedDeclaration ||
+                activeAuditRecord.statement ||
+                "Scope and fee accepted digitally";
 
-              <div>
-                <span className="text-slate-400 block text-[10px] uppercase font-bold">SHA-256 Audit Validation Hash</span>
-                <span className="font-mono text-[9px] break-all bg-white border border-slate-200 p-1.5 rounded block text-indigo-700">
-                  {activeAuditRecord.auditToken}
-                </span>
-              </div>
-            </div>
+              return (
+                <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2.5 text-xs text-slate-700">
+                  <div>
+                    <span className="text-slate-400 block text-[10px] uppercase font-bold">Authorized Signer</span>
+                    <span className="font-semibold text-slate-900">{signerName}</span>
+                  </div>
+
+                  <div>
+                    <span className="text-slate-400 block text-[10px] uppercase font-bold">Signer Contact</span>
+                    <span className="font-mono text-slate-800">{contactDisplay}</span>
+                  </div>
+
+                  <div>
+                    <span className="text-slate-400 block text-[10px] uppercase font-bold">Execution Timestamp</span>
+                    <span className="font-mono text-slate-800">
+                      {activeAuditRecord.signedAt ? new Date(activeAuditRecord.signedAt).toLocaleString() : "Not recorded"}
+                    </span>
+                  </div>
+
+                  <div>
+                    <span className="text-slate-400 block text-[10px] uppercase font-bold">IP Address & Network Signature</span>
+                    <span className="font-mono text-slate-800">{activeAuditRecord.ipAddress || "Not recorded"}</span>
+                  </div>
+
+                  <div>
+                    <span className="text-slate-400 block text-[10px] uppercase font-bold">Declaration Accepted</span>
+                    <span className="italic text-slate-600">&quot;{declarationText}&quot;</span>
+                  </div>
+
+                  <div>
+                    <span className="text-slate-400 block text-[10px] uppercase font-bold">SHA-256 Audit Validation Hash</span>
+                    <span className="font-mono text-[9px] break-all bg-white border border-slate-200 p-1.5 rounded block text-indigo-700">
+                      {activeAuditRecord.auditToken || activeAuditRecord.hash || "Not recorded"}
+                    </span>
+                  </div>
+                </div>
+              );
+            })()}
 
             <div className="flex justify-end pt-4">
               <button
