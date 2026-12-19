@@ -16,12 +16,19 @@ import {
   Activity,
 } from "lucide-react";
 
+interface ProjectBranding {
+  agencyName?: string;
+  logoUrl?: string;
+  accentColor?: string;
+}
+
 export default function ClientReportPage() {
   const routeParams = useParams();
   const projectId = (routeParams?.projectId as string) || "demo-project";
 
   // Workspace & Gatekeeper State
   const [projectName, setProjectName] = useState("");
+  const [branding, setBranding] = useState<ProjectBranding | null>(null);
   const [pageLoading, setPageLoading] = useState(true);
   const [notFoundError, setNotFoundError] = useState("");
 
@@ -47,6 +54,10 @@ export default function ClientReportPage() {
   const [fileBase64, setFileBase64] = useState<string | null>(null);
   const [fileName, setFileName] = useState<string>("");
   const [clientMeta, setClientMeta] = useState<any>(null);
+
+  const accentColor = branding?.accentColor || "#4f46e5";
+  const brandName = branding?.agencyName?.trim() || "";
+  const logoUrl = branding?.logoUrl?.trim() || "";
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -76,6 +87,7 @@ export default function ClientReportPage() {
         }
 
         setProjectName(data.projectName || projectId);
+        if (data.branding) setBranding(data.branding);
 
         const savedCode = sessionStorage.getItem(`TrussQA_code_${projectId}`);
         if (savedCode) {
@@ -86,6 +98,7 @@ export default function ClientReportPage() {
           const verifyData = await verifyRes.json();
           if (verifyRes.ok && verifyData.valid) {
             setVerifiedCode(savedCode);
+            if (verifyData.branding) setBranding(verifyData.branding);
             setIsUnlocked(true);
           } else {
             sessionStorage.removeItem(`TrussQA_code_${projectId}`);
@@ -120,6 +133,7 @@ export default function ClientReportPage() {
         return;
       }
 
+      if (data.branding) setBranding(data.branding);
       sessionStorage.setItem(`TrussQA_code_${projectId}`, cleanCode);
       setVerifiedCode(cleanCode);
       setIsUnlocked(true);
@@ -198,6 +212,33 @@ export default function ClientReportPage() {
     }
   };
 
+  const BrandMark = ({ size = "lg" }: { size?: "sm" | "lg" }) => {
+    if (logoUrl || brandName) {
+      return (
+        <div className="inline-flex items-center gap-2">
+          {logoUrl && (
+            <img
+              src={logoUrl}
+              alt={brandName || projectName}
+              className={`${size === "lg" ? "h-8 max-w-[140px]" : "h-6 max-w-[120px]"} object-contain rounded`}
+            />
+          )}
+          {brandName && (
+            <span className={`${size === "lg" ? "text-xl" : "text-base"} font-black tracking-tight text-slate-900`}>
+              {brandName}
+            </span>
+          )}
+        </div>
+      );
+    }
+
+    return (
+      <span className={`font-black ${size === "lg" ? "text-2xl" : "text-lg"} tracking-tight text-slate-900`}>
+        TrussQA<span style={{ color: accentColor }}>.</span>
+      </span>
+    );
+  };
+
   if (pageLoading) {
     return (
       <main className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
@@ -221,17 +262,36 @@ export default function ClientReportPage() {
   // 1. GATEKEEPER SCREEN (Requires 6-Character Access Code)
   if (!isUnlocked) {
     return (
-      <main className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 selection:bg-indigo-600 selection:text-white">
+      <main className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6">
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           className="bg-white border border-slate-200 rounded-2xl p-8 max-w-md w-full shadow-sm"
         >
           <div className="text-center mb-6">
-            <div className="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-3 border border-indigo-100">
-              <Lock className="w-5 h-5" />
-            </div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-2.5 py-0.5 rounded-full">
+            {(logoUrl || brandName) ? (
+              <div className="flex justify-center mb-4">
+                <BrandMark size="lg" />
+              </div>
+            ) : (
+              <div
+                className="w-12 h-12 rounded-2xl flex items-center justify-center mx-auto mb-3 border"
+                style={{
+                  backgroundColor: `${accentColor}12`,
+                  color: accentColor,
+                  borderColor: `${accentColor}30`,
+                }}
+              >
+                <Lock className="w-5 h-5" />
+              </div>
+            )}
+            <span
+              className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full"
+              style={{
+                backgroundColor: `${accentColor}12`,
+                color: accentColor,
+              }}
+            >
               Protected Client Portal
             </span>
             <h1 className="text-xl font-black text-slate-900 mt-2 tracking-tight">{projectName}</h1>
@@ -254,7 +314,7 @@ export default function ClientReportPage() {
                   placeholder="e.g. K9X4M2"
                   value={accessCodeInput}
                   onChange={(e) => setAccessCodeInput(e.target.value.toUpperCase())}
-                  className="w-full text-center font-mono text-lg font-bold tracking-[0.25em] uppercase border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 outline-none focus:border-indigo-600 bg-slate-50 focus:bg-white transition"
+                  className="w-full text-center font-mono text-lg font-bold tracking-[0.25em] uppercase border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 outline-none bg-slate-50 focus:bg-white transition"
                 />
               </div>
               {codeError && (
@@ -268,7 +328,8 @@ export default function ClientReportPage() {
             <button
               type="submit"
               disabled={isVerifying || accessCodeInput.trim().length < 4}
-              className="w-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold text-xs py-3 rounded-xl transition shadow-xs flex items-center justify-center gap-1.5 cursor-pointer"
+              style={{ backgroundColor: accentColor }}
+              className="w-full hover:opacity-90 disabled:opacity-50 text-white font-bold text-xs py-3 rounded-xl transition shadow-xs flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <span>{isVerifying ? "Verifying Code..." : "Unlock Portal"}</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -278,13 +339,17 @@ export default function ClientReportPage() {
           <div className="mt-6 pt-4 border-t border-slate-100 text-center">
             <Link
               href={`/report/${projectId}/status`}
-              className="text-xs text-slate-500 hover:text-indigo-600 inline-flex items-center gap-1.5 transition"
+              className="text-xs text-slate-500 hover:text-slate-900 inline-flex items-center gap-1.5 transition"
             >
-              <Activity className="w-3.5 h-3.5" />
+              <Activity className="w-3.5 h-3.5" style={{ color: accentColor }} />
               <span>View Public Status Board</span>
             </Link>
           </div>
         </motion.div>
+
+        <p className="text-[10px] text-slate-400 mt-4">
+          Powered by <Link href="/" className="font-semibold hover:text-slate-600">TrussQA</Link>
+        </p>
       </main>
     );
   }
@@ -292,7 +357,7 @@ export default function ClientReportPage() {
   // 2. SUCCESS SCREEN
   if (isDone) {
     return (
-      <main className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
+      <main className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6">
         <motion.div
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
@@ -301,7 +366,7 @@ export default function ClientReportPage() {
           <CheckCircle2 className="w-14 h-14 text-emerald-500 mx-auto mb-4" />
           <h2 className="text-2xl font-semibold text-slate-900">Feedback Received</h2>
           <p className="text-slate-600 mt-2 text-sm leading-relaxed">
-            The engineering team has received your ticket along with browser and screen specs.
+            The {brandName || "engineering"} team has received your ticket along with browser and screen specs.
           </p>
           <button
             onClick={() => {
@@ -310,11 +375,16 @@ export default function ClientReportPage() {
               setFileBase64(null);
               setFileName("");
             }}
-            className="mt-6 inline-block text-xs text-indigo-600 font-semibold hover:underline cursor-pointer"
+            style={{ color: accentColor }}
+            className="mt-6 inline-block text-xs font-semibold hover:underline cursor-pointer"
           >
             Submit another report
           </button>
         </motion.div>
+
+        <p className="text-[10px] text-slate-400 mt-4">
+          Powered by <Link href="/" className="font-semibold hover:text-slate-600">TrussQA</Link>
+        </p>
       </main>
     );
   }
@@ -323,9 +393,7 @@ export default function ClientReportPage() {
   return (
     <main className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4 sm:p-6">
       <div className="max-w-xl w-full flex items-center justify-between mb-3 px-1">
-        <span className="font-black text-lg tracking-tight text-slate-900">
-          TrussQA<span className="text-indigo-600">.</span>
-        </span>
+        <BrandMark size="sm" />
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -338,9 +406,9 @@ export default function ClientReportPage() {
           </button>
           <Link
             href={`/report/${projectId}/status`}
-            className="text-xs font-medium text-slate-700 hover:text-indigo-600 bg-white border border-slate-200 px-2.5 py-1 rounded-lg transition flex items-center gap-1"
+            className="text-xs font-medium text-slate-700 hover:text-slate-900 bg-white border border-slate-200 px-2.5 py-1 rounded-lg transition flex items-center gap-1"
           >
-            <Activity className="w-3 h-3 text-indigo-600" />
+            <Activity className="w-3 h-3" style={{ color: accentColor }} />
             <span>Status Board</span>
           </Link>
         </div>
@@ -355,7 +423,7 @@ export default function ClientReportPage() {
           <div>
             <h1 className="text-xl font-bold text-slate-900 tracking-tight">Report an Issue</h1>
             <p className="text-xs text-slate-500 mt-0.5">
-              Project ID: <span className="font-mono text-slate-700 font-medium">{projectId}</span>
+              Project: <span className="font-semibold text-slate-700">{projectName}</span>
             </p>
           </div>
           <div className="flex items-center gap-1.5 text-xs text-slate-500 bg-slate-100 px-3 py-1.5 rounded-full">
@@ -380,7 +448,7 @@ export default function ClientReportPage() {
               type="text"
               required
               placeholder="e.g. /checkout or https://yoursite.com/pricing"
-              className="w-full text-sm border border-slate-200 rounded-lg p-2.5 outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 transition"
+              className="w-full text-sm border border-slate-200 rounded-lg p-2.5 outline-none transition"
               value={formData.url}
               onChange={(e) => setFormData({ ...formData, url: e.target.value })}
             />
@@ -394,7 +462,7 @@ export default function ClientReportPage() {
               type="text"
               required
               placeholder="e.g. 'Pay Now' button does nothing on iPhone Safari"
-              className="w-full text-sm border border-slate-200 rounded-lg p-2.5 outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 transition"
+              className="w-full text-sm border border-slate-200 rounded-lg p-2.5 outline-none transition"
               value={formData.summary}
               onChange={(e) => setFormData({ ...formData, summary: e.target.value })}
             />
@@ -408,7 +476,7 @@ export default function ClientReportPage() {
               <textarea
                 rows={4}
                 placeholder="The confirmation page should load"
-                className="w-full text-sm border border-slate-200 rounded-lg p-3 outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 transition resize-none custom-scrollbar"
+                className="w-full text-sm border border-slate-200 rounded-lg p-3 outline-none transition resize-none custom-scrollbar"
                 value={formData.expected}
                 onChange={(e) => setFormData({ ...formData, expected: e.target.value })}
               />
@@ -420,7 +488,7 @@ export default function ClientReportPage() {
               <textarea
                 rows={4}
                 placeholder="Screen remained blank with spinning icon"
-                className="w-full text-sm border border-slate-200 rounded-lg p-3 outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 transition resize-none custom-scrollbar"
+                className="w-full text-sm border border-slate-200 rounded-lg p-3 outline-none transition resize-none custom-scrollbar"
                 value={formData.actual}
                 onChange={(e) => setFormData({ ...formData, actual: e.target.value })}
               />
@@ -443,6 +511,9 @@ export default function ClientReportPage() {
                 {fileName ? fileName : "Click or drag screenshot here"}
               </p>
             </div>
+            <p className="text-[10px] text-slate-400 mt-1">
+              Please blur passwords, API keys, payment details, or sensitive IDs before uploading.
+            </p>
           </div>
 
           <div>
@@ -452,7 +523,7 @@ export default function ClientReportPage() {
             <input
               type="email"
               placeholder="client@company.com"
-              className="w-full text-sm border border-slate-200 rounded-lg p-2.5 outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 transition"
+              className="w-full text-sm border border-slate-200 rounded-lg p-2.5 outline-none transition"
               value={formData.clientEmail}
               onChange={(e) => setFormData({ ...formData, clientEmail: e.target.value })}
             />
@@ -463,7 +534,8 @@ export default function ClientReportPage() {
             whileTap={{ scale: 0.99 }}
             type="submit"
             disabled={isSubmitting}
-            className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-sm py-3 rounded-lg shadow-sm transition disabled:opacity-50 mt-2 flex items-center justify-center gap-2 cursor-pointer"
+            style={{ backgroundColor: accentColor }}
+            className="w-full hover:opacity-90 text-white font-medium text-sm py-3 rounded-lg shadow-sm transition disabled:opacity-50 mt-2 flex items-center justify-center gap-2 cursor-pointer"
           >
             {isSubmitting ? (
               <>
@@ -476,6 +548,10 @@ export default function ClientReportPage() {
           </motion.button>
         </form>
       </motion.div>
+
+      <p className="text-[10px] text-slate-400 mt-4">
+        Powered by <Link href="/" className="font-semibold hover:text-slate-600">TrussQA</Link>
+      </p>
     </main>
   );
 }

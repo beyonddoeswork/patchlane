@@ -16,14 +16,25 @@ import {
   RefreshCw,
 } from "lucide-react";
 
+interface ProjectBranding {
+  agencyName?: string;
+  logoUrl?: string;
+  accentColor?: string;
+}
+
 export default function ClientStatusBoardPage() {
   const params = useParams();
   const projectId = (params?.projectId || params?.projectSlug) as string;
 
   const [projectName, setProjectName] = useState("");
+  const [branding, setBranding] = useState<ProjectBranding | null>(null);
   const [reports, setReports] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  const accentColor = branding?.accentColor || "#4f46e5";
+  const brandName = branding?.agencyName?.trim() || "";
+  const logoUrl = branding?.logoUrl?.trim() || "";
 
   const fetchBoardData = async () => {
     if (!projectId) return;
@@ -39,6 +50,7 @@ export default function ClientStatusBoardPage() {
         throw new Error(projData.error || "Project workspace not found.");
       }
       setProjectName(projData.projectName || projectId);
+      if (projData.branding) setBranding(projData.branding);
 
       const repRes = await fetch(
         `/api/reports?projectId=${encodeURIComponent(projectId)}`,
@@ -105,7 +117,8 @@ export default function ClientStatusBoardPage() {
           <p className="text-xs text-slate-500 mb-4">{error}</p>
           <Link
             href={`/report/${projectId}`}
-            className="text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg transition inline-block"
+            style={{ backgroundColor: accentColor }}
+            className="text-xs font-semibold hover:opacity-90 text-white px-4 py-2 rounded-lg transition inline-block"
           >
             Go to Report Portal
           </Link>
@@ -118,15 +131,40 @@ export default function ClientStatusBoardPage() {
   const billableCount = reports.filter((r) => r.classification === "Scope Expansion").length;
 
   return (
-    <main className="min-h-screen bg-slate-50 p-4 sm:p-8 selection:bg-indigo-600 selection:text-white">
-      <div className="max-w-3xl mx-auto">
+    <main className="min-h-screen bg-slate-50 p-4 sm:p-8 flex flex-col">
+      <div className="max-w-3xl w-full mx-auto flex-1">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
           <div>
-            <div className="flex items-center gap-2">
-              <span className="font-black text-2xl tracking-tight text-slate-900">
-                TrussQA<span className="text-indigo-600">.</span>
-              </span>
-              <span className="text-[10px] font-bold uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-200 px-2 py-0.5 rounded-full">
+            <div className="flex items-center gap-2.5 flex-wrap">
+              {logoUrl || brandName ? (
+                <div className="inline-flex items-center gap-2">
+                  {logoUrl && (
+                    <img
+                      src={logoUrl}
+                      alt={brandName || projectName}
+                      className="h-7 max-w-[140px] object-contain rounded"
+                    />
+                  )}
+                  {brandName && (
+                    <span className="font-black text-2xl tracking-tight text-slate-900">
+                      {brandName}
+                    </span>
+                  )}
+                </div>
+              ) : (
+                <span className="font-black text-2xl tracking-tight text-slate-900">
+                  TrussQA<span style={{ color: accentColor }}>.</span>
+                </span>
+              )}
+
+              <span
+                className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border"
+                style={{
+                  backgroundColor: `${accentColor}12`,
+                  color: accentColor,
+                  borderColor: `${accentColor}30`,
+                }}
+              >
                 Live Status & Billing
               </span>
             </div>
@@ -145,7 +183,8 @@ export default function ClientStatusBoardPage() {
             </button>
             <Link
               href={`/report/${projectId}`}
-              className="text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-1.5 rounded-lg transition flex items-center gap-1.5 shadow-2xs"
+              style={{ backgroundColor: accentColor }}
+              className="text-xs font-semibold hover:opacity-90 text-white px-3.5 py-1.5 rounded-lg transition flex items-center gap-1.5 shadow-2xs"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Log New Issue</span>
@@ -247,7 +286,8 @@ export default function ClientStatusBoardPage() {
                       ) : approvalStatus === "pending_review" ? (
                         <Link
                           href={`/report/${projectId}/approve/${report.id}`}
-                          className="inline-flex items-center gap-1.5 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 rounded-lg transition shadow-2xs shrink-0"
+                          style={{ backgroundColor: accentColor }}
+                          className="inline-flex items-center gap-1.5 text-xs font-bold hover:opacity-90 text-white px-3.5 py-2 rounded-lg transition shadow-2xs shrink-0"
                         >
                           <FileSignature className="w-3.5 h-3.5" />
                           <span>Review & Sign Quote</span>
@@ -272,6 +312,10 @@ export default function ClientStatusBoardPage() {
           )}
         </div>
       </div>
+
+      <p className="text-[10px] text-slate-400 text-center mt-8">
+        Powered by <Link href="/" className="font-semibold hover:text-slate-600">TrussQA</Link>
+      </p>
     </main>
   );
 }

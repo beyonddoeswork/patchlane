@@ -4,15 +4,21 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { motion } from "framer-motion";
-import { 
-  FileCheck, 
-  ShieldCheck, 
-  CheckCircle2, 
-  AlertCircle, 
-  Clock, 
+import {
+  FileCheck,
+  ShieldCheck,
+  CheckCircle2,
+  AlertCircle,
+  Clock,
   ArrowLeft,
-  DollarSign
+  DollarSign,
 } from "lucide-react";
+
+interface ProjectBranding {
+  agencyName?: string;
+  logoUrl?: string;
+  accentColor?: string;
+}
 
 export default function ClientScopeSignOffPage() {
   const params = useParams();
@@ -20,6 +26,7 @@ export default function ClientScopeSignOffPage() {
   const ticketId = params?.ticketId as string;
 
   const [report, setReport] = useState<any>(null);
+  const [branding, setBranding] = useState<ProjectBranding | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -32,15 +39,32 @@ export default function ClientScopeSignOffPage() {
   const [signedSuccess, setSignedSuccess] = useState(false);
   const [auditToken, setAuditToken] = useState("");
 
+  const accentColor = branding?.accentColor || "#4f46e5";
+  const brandName = branding?.agencyName?.trim() || "";
+  const logoUrl = branding?.logoUrl?.trim() || "";
+
   useEffect(() => {
     async function loadTicket() {
       if (!ticketId) return;
       try {
-        const res = await fetch(`/api/reports?reportId=${encodeURIComponent(ticketId)}`, {
-          cache: "no-store",
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Ticket not found");
+        const [repRes, projRes] = await Promise.all([
+          fetch(`/api/reports?reportId=${encodeURIComponent(ticketId)}`, {
+            cache: "no-store",
+          }),
+          projectSlug
+            ? fetch(`/api/projects?verifySlug=${encodeURIComponent(projectSlug)}`, {
+                cache: "no-store",
+              })
+            : Promise.resolve(null),
+        ]);
+
+        const data = await repRes.json();
+        if (!repRes.ok) throw new Error(data.error || "Ticket not found");
+
+        if (projRes && projRes.ok) {
+          const projData = await projRes.json();
+          if (projData.branding) setBranding(projData.branding);
+        }
 
         setReport(data.report);
         if (data.report.clientEmail) {
@@ -57,7 +81,7 @@ export default function ClientScopeSignOffPage() {
       }
     }
     loadTicket();
-  }, [ticketId]);
+  }, [ticketId, projectSlug]);
 
   const handleSignOff = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -104,7 +128,11 @@ export default function ClientScopeSignOffPage() {
           <AlertCircle className="w-8 h-8 text-rose-500 mx-auto mb-3" />
           <h2 className="text-base font-bold text-slate-900 mb-1">Authorization Link Invalid</h2>
           <p className="text-xs text-slate-500 mb-4">{error || "Unable to locate this scope request."}</p>
-          <Link href={`/report/${projectSlug || ""}/status`} className="text-xs font-semibold text-indigo-600 hover:underline">
+          <Link
+            href={`/report/${projectSlug || ""}/status`}
+            style={{ color: accentColor }}
+            className="text-xs font-semibold hover:underline"
+          >
             Return to Status Board →
           </Link>
         </div>
@@ -116,12 +144,29 @@ export default function ClientScopeSignOffPage() {
   const currencySymbol = estimate?.currency === "INR" ? "₹" : "$";
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col items-center p-6 sm:p-10 selection:bg-indigo-600 selection:text-white">
+    <div className="min-h-screen bg-slate-50 flex flex-col items-center p-6 sm:p-10">
       <div className="w-full max-w-xl">
         <div className="flex items-center justify-between mb-6">
-          <Link href="/" className="font-black text-2xl tracking-tight text-slate-900">
-            TrussQA<span className="text-indigo-600">.</span>
-          </Link>
+          {logoUrl || brandName ? (
+            <div className="inline-flex items-center gap-2">
+              {logoUrl && (
+                <img
+                  src={logoUrl}
+                  alt={brandName || "Agency"}
+                  className="h-7 max-w-[140px] object-contain rounded"
+                />
+              )}
+              {brandName && (
+                <span className="font-black text-xl tracking-tight text-slate-900">
+                  {brandName}
+                </span>
+              )}
+            </div>
+          ) : (
+            <Link href="/" className="font-black text-2xl tracking-tight text-slate-900">
+              TrussQA<span style={{ color: accentColor }}>.</span>
+            </Link>
+          )}
           <Link
             href={`/report/${projectSlug}/status`}
             className="text-xs font-semibold text-slate-500 hover:text-slate-900 flex items-center gap-1 transition"
@@ -143,7 +188,7 @@ export default function ClientScopeSignOffPage() {
               </div>
               <h2 className="text-xl font-black text-slate-900 tracking-tight">Scope Authorized & Signed</h2>
               <p className="text-xs text-slate-600 max-w-md mx-auto leading-relaxed">
-                Thank you! Your formal digital signature has been logged and the engineering team has been notified to proceed with development.
+                Thank you! Your digital sign-off has been logged and the {brandName || "engineering"} team has been notified to proceed with development.
               </p>
 
               <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 text-left text-xs space-y-2 mt-4">
@@ -159,7 +204,7 @@ export default function ClientScopeSignOffPage() {
                 )}
                 {auditToken && (
                   <div className="pt-2 border-t border-slate-200/80">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">Cryptographic Audit Hash</span>
+                    <span className="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">SHA-256 Audit Validation Hash</span>
                     <span className="font-mono text-[10px] break-all text-slate-600">{auditToken}</span>
                   </div>
                 )}
@@ -177,11 +222,17 @@ export default function ClientScopeSignOffPage() {
           ) : (
             <>
               <div className="flex items-center gap-3 pb-5 border-b border-slate-100 mb-6">
-                <div className="w-10 h-10 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center shrink-0">
+                <div
+                  className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                  style={{ backgroundColor: `${accentColor}12`, color: accentColor }}
+                >
                   <FileCheck className="w-5 h-5" />
                 </div>
                 <div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">
+                  <span
+                    className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded"
+                    style={{ backgroundColor: `${accentColor}12`, color: accentColor }}
+                  >
                     Out-of-Warranty Scope Expansion
                   </span>
                   <h1 className="text-lg font-bold text-slate-900 mt-1">Client Scope Authorization</h1>
@@ -231,7 +282,7 @@ export default function ClientScopeSignOffPage() {
                       type="text"
                       required
                       placeholder="e.g. Sarah Jenkins"
-                      className="w-full text-xs border border-slate-200 rounded-lg p-2.5 outline-none focus:border-indigo-600"
+                      className="w-full text-xs border border-slate-200 rounded-lg p-2.5 outline-none"
                       value={clientName}
                       onChange={(e) => setClientName(e.target.value)}
                     />
@@ -242,7 +293,7 @@ export default function ClientScopeSignOffPage() {
                       type="tel"
                       required
                       placeholder="+91 98765 43210"
-                      className="w-full text-xs border border-slate-200 rounded-lg p-2.5 outline-none focus:border-indigo-600"
+                      className="w-full text-xs border border-slate-200 rounded-lg p-2.5 outline-none"
                       value={clientPhone}
                       onChange={(e) => setClientPhone(e.target.value)}
                     />
@@ -255,7 +306,7 @@ export default function ClientScopeSignOffPage() {
                     type="email"
                     required
                     placeholder="client@company.com"
-                    className="w-full text-xs border border-slate-200 rounded-lg p-2.5 outline-none focus:border-indigo-600"
+                    className="w-full text-xs border border-slate-200 rounded-lg p-2.5 outline-none"
                     value={clientEmail}
                     onChange={(e) => setClientEmail(e.target.value)}
                   />
@@ -268,7 +319,7 @@ export default function ClientScopeSignOffPage() {
                       required
                       checked={agreed}
                       onChange={(e) => setAgreed(e.target.checked)}
-                      className="mt-0.5 w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                      className="mt-0.5 w-4 h-4 rounded border-slate-300 cursor-pointer"
                     />
                     <span className="text-[11px] text-slate-700 leading-relaxed">
                       <strong>Digital Sign-Off Declaration:</strong> I confirm that this item falls outside baseline bug-warranty terms, and I formally authorize the quoted work and additional cost of{" "}
@@ -280,16 +331,21 @@ export default function ClientScopeSignOffPage() {
                 <button
                   type="submit"
                   disabled={submitting || !agreed}
-                  className="w-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold text-xs py-3 rounded-xl transition shadow-sm flex items-center justify-center gap-1.5 cursor-pointer"
+                  style={{ backgroundColor: accentColor }}
+                  className="w-full hover:opacity-90 disabled:opacity-50 text-white font-bold text-xs py-3 rounded-xl transition shadow-sm flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <ShieldCheck className="w-4 h-4" />
-                  <span>{submitting ? "Generating Legal Audit Record..." : "Approve & Sign Scope Expansion"}</span>
+                  <span>{submitting ? "Generating Audit Record..." : "Approve & Sign Scope Expansion"}</span>
                 </button>
               </form>
             </>
           )}
         </motion.div>
+
+        <p className="text-[10px] text-slate-400 text-center mt-4">
+          Powered by <Link href="/" className="font-semibold hover:text-slate-600">TrussQA</Link>
+        </p>
       </div>
     </div>
   );
-}    
+}

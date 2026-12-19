@@ -24,6 +24,36 @@ function generateAccessCode(): string {
   return code;
 }
 
+function sanitizeBranding(branding: any) {
+  if (!branding || typeof branding !== "object") return null;
+
+  const agencyName =
+    typeof branding.agencyName === "string"
+      ? branding.agencyName.trim().slice(0, 80)
+      : "";
+
+  const rawLogo =
+    typeof branding.logoUrl === "string" ? branding.logoUrl.trim().slice(0, 1000) : "";
+  const logoUrl =
+    rawLogo.startsWith("https://") ||
+    rawLogo.startsWith("http://") ||
+    rawLogo.startsWith("data:image/")
+      ? rawLogo
+      : "";
+
+  const accentColor =
+    typeof branding.accentColor === "string" &&
+    /^#[0-9a-fA-F]{6}$/.test(branding.accentColor.trim())
+      ? branding.accentColor.trim()
+      : "#4f46e5";
+
+  return {
+    agencyName,
+    logoUrl,
+    accentColor,
+  };
+}
+
 export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
@@ -38,7 +68,10 @@ export async function GET(req: Request) {
     if (verifySlug) {
       const project = await db.collection("projects").findOne({ slug: verifySlug });
       if (!project) {
-        return NextResponse.json({ valid: false, error: "Project workspace not found" }, { status: 404 });
+        return NextResponse.json(
+          { valid: false, error: "Project workspace not found" },
+          { status: 404 }
+        );
       }
 
       let activeCode = project.accessCode;
@@ -50,21 +83,28 @@ export async function GET(req: Request) {
         );
       }
 
+      const branding = sanitizeBranding(project.branding);
+
       if (!code) {
         return NextResponse.json({
           requiresCode: true,
           projectName: project.name,
+          branding,
         });
       }
 
       const isValid = code.trim().toUpperCase() === activeCode.toUpperCase();
       if (!isValid) {
-        return NextResponse.json({ valid: false, error: "Invalid access code" }, { status: 401 });
+        return NextResponse.json(
+          { valid: false, error: "Invalid access code" },
+          { status: 401 }
+        );
       }
 
       return NextResponse.json({
         valid: true,
         projectName: project.name,
+        branding,
       });
     }
 
@@ -123,6 +163,7 @@ export async function GET(req: Request) {
           ownerEmail: p.ownerEmail,
           currentUserRole,
           assignedDevelopers: p.assignedDevelopers || [],
+          branding: sanitizeBranding(p.branding),
           createdAt: p.createdAt,
         };
       })
@@ -130,7 +171,10 @@ export async function GET(req: Request) {
 
     return NextResponse.json({ projects: formattedProjects });
   } catch (error: any) {
-    return NextResponse.json({ error: error.message || "Failed to fetch projects" }, { status: 500 });
+    return NextResponse.json(
+      { error: error.message || "Failed to fetch projects" },
+      { status: 500 }
+    );
   }
 }
 
@@ -140,7 +184,10 @@ export async function POST(req: Request) {
     const { name, slug, ownerEmail } = body;
 
     if (!name || !ownerEmail) {
-      return NextResponse.json({ error: "Project name and owner email are required" }, { status: 400 });
+      return NextResponse.json(
+        { error: "Project name and owner email are required" },
+        { status: 400 }
+      );
     }
 
     const { db } = await connectToDatabase();
@@ -170,6 +217,11 @@ export async function POST(req: Request) {
           assignedAt: new Date(),
         },
       ],
+      branding: {
+        agencyName: "",
+        logoUrl: "",
+        accentColor: "#4f46e5",
+      },
       createdAt: new Date(),
       updatedAt: new Date(),
     };
@@ -186,19 +238,28 @@ export async function POST(req: Request) {
     });
   } catch (error: any) {
     if (error.code === 11000) {
-      return NextResponse.json({ error: "A project with this URL slug already exists. Please pick another." }, { status: 409 });
+      return NextResponse.json(
+        { error: "A project with this URL slug already exists. Please pick another." },
+        { status: 409 }
+      );
     }
-    return NextResponse.json({ error: error.message || "Failed to create project" }, { status: 500 });
+    return NextResponse.json(
+      { error: error.message || "Failed to create project" },
+      { status: 500 }
+    );
   }
 }
 
 export async function PATCH(req: Request) {
   try {
     const body = await req.json();
-    const { slug, ownerEmail, action } = body;
+    const { slug, ownerEmail, action, branding } = body;
 
     if (!slug || !ownerEmail) {
-      return NextResponse.json({ error: "Slug and ownerEmail are required" }, { status: 400 });
+      return NextResponse.json(
+        { error: "Slug and ownerEmail are required" },
+        { status: 400 }
+      );
     }
 
     const { db } = await connectToDatabase();
@@ -208,12 +269,22 @@ export async function PATCH(req: Request) {
       slug,
       $or: [
         { ownerEmail: cleanEmail },
-        { assignedDevelopers: { $elemMatch: { email: cleanEmail, role: { $in: ["owner", "agency_admin"] } } } },
+        {
+          assignedDevelopers: {
+            $elemMatch: {
+              email: cleanEmail,
+              role: { $in: ["owner", "agency_admin"] },
+            },
+          },
+        },
       ],
     });
 
     if (!project) {
-      return NextResponse.json({ error: "Unauthorized or project not found" }, { status: 403 });
+      return NextResponse.json(
+        { error: "Unauthorized or project not found" },
+        { status: 403 }
+      );
     }
 
     if (action === "regenerate_code") {
@@ -225,9 +296,27 @@ export async function PATCH(req: Request) {
       return NextResponse.json({ success: true, accessCode: newCode });
     }
 
+    if (action === "update_branding") {
+      const cleanBranding = sanitizeBranding(branding) || {
+        agencyName: "",
+        logoUrl: "",
+        accentColor: "#4f46e5",
+      };
+
+      await db.collection("projects").updateOne(
+        { _id: project._id },
+        { $set: { branding: cleanBranding, updatedAt: new Date() } }
+      );
+
+      return NextResponse.json({ success: true, branding: cleanBranding });
+    }
+
     return NextResponse.json({ error: "Invalid action" }, { status: 400 });
   } catch (error: any) {
-    return NextResponse.json({ error: error.message || "Failed to update project" }, { status: 500 });
+    return NextResponse.json(
+      { error: error.message || "Failed to update project" },
+      { status: 500 }
+    );
   }
 }
 
@@ -238,16 +327,24 @@ export async function DELETE(req: Request) {
     const ownerEmail = searchParams.get("ownerEmail");
 
     if (!slug || !ownerEmail) {
-      return NextResponse.json({ error: "Project slug and owner email are required" }, { status: 400 });
+      return NextResponse.json(
+        { error: "Project slug and owner email are required" },
+        { status: 400 }
+      );
     }
 
     const { db } = await connectToDatabase();
     const cleanEmail = ownerEmail.toLowerCase().trim();
 
-    const project = await db.collection("projects").findOne({ slug, ownerEmail: cleanEmail });
+    const project = await db
+      .collection("projects")
+      .findOne({ slug, ownerEmail: cleanEmail });
 
     if (!project) {
-      return NextResponse.json({ error: "Project not found or unauthorized to delete" }, { status: 404 });
+      return NextResponse.json(
+        { error: "Project not found or unauthorized to delete" },
+        { status: 404 }
+      );
     }
 
     await db.collection("reports").deleteMany({ projectId: slug });
@@ -259,6 +356,9 @@ export async function DELETE(req: Request) {
       message: `Project ${slug} and its resources have been deleted. Slug is now freed.`,
     });
   } catch (error: any) {
-    return NextResponse.json({ error: error.message || "Failed to delete project" }, { status: 500 });
+    return NextResponse.json(
+      { error: error.message || "Failed to delete project" },
+      { status: 500 }
+    );
   }
 }
