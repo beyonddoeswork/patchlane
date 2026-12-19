@@ -23,6 +23,10 @@ import {
   FileCheck,
   Palette,
   DollarSign,
+  Activity,
+  Send,
+  ShieldAlert,
+  Megaphone,
 } from "lucide-react";
 
 interface ContactMessage {
@@ -276,6 +280,370 @@ function ContactInboxSection() {
   );
 }
 
+function OpsAndEmailSection({ companies }: { companies: CompanyRecord[] }) {
+  const [health, setHealth] = useState<{
+    status: string;
+    db: { connected: boolean; latencyMs: number | null };
+    smtpConfigured: boolean;
+    diagnostics: { stuckPendingQuotes: number; totalReports: number; projectsWithBranding: number };
+    checkedAt?: string;
+  } | null>(null);
+  const [loadingHealth, setLoadingHealth] = useState(true);
+  const [testEmail, setTestEmail] = useState("");
+  const [testingSmtp, setTestingSmtp] = useState(false);
+
+  // Email Composer State
+  const [mode, setMode] = useState<"broadcast" | "individual">("broadcast");
+  const [category, setCategory] = useState<"policy" | "security" | "update">("policy");
+  const [recipientEmail, setRecipientEmail] = useState("");
+  const [subject, setSubject] = useState("");
+  const [message, setMessage] = useState("");
+  const [sending, setSending] = useState(false);
+  const [feedback, setFeedback] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+
+  const runHealthCheck = async () => {
+    setLoadingHealth(true);
+    try {
+      const res = await fetch("/api/admin/ops", { cache: "no-store" });
+      const data = await res.json();
+      setHealth(data);
+    } catch {
+      setHealth(null);
+    } finally {
+      setLoadingHealth(false);
+    }
+  };
+
+  useEffect(() => {
+    runHealthCheck();
+  }, []);
+
+  const handleTestSmtp = async () => {
+    setTestingSmtp(true);
+    setFeedback(null);
+    try {
+      const res = await fetch("/api/admin/ops", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "test_smtp", testEmail }),
+      });
+      const data = await res.json();
+      if (res.ok) setFeedback({ type: "ok", text: data.message });
+      else setFeedback({ type: "err", text: data.error || "SMTP test failed." });
+    } catch {
+      setFeedback({ type: "err", text: "Network error during SMTP test." });
+    } finally {
+      setTestingSmtp(false);
+    }
+  };
+
+  const applyTemplate = (tpl: "privacy" | "security" | "update") => {
+    if (tpl === "privacy") {
+      setCategory("policy");
+      setMode("broadcast");
+      setSubject("Updated Privacy Policy & Terms of Service — TrussQA");
+      setMessage(
+        "Hello,\n\nWe have updated our Privacy Policy and Terms of Service to reflect recent platform improvements and clearer data-handling standards.\n\nPlease review the latest version from your TrussQA dashboard. Continued use of the platform constitutes acceptance of the updated terms.\n\nIf you have any questions, feel free to reach out through the Contact page.\n\nBest,\nTrussQA Team"
+      );
+    } else if (tpl === "security") {
+      setCategory("security");
+      setMode("individual");
+      setSubject("Action Required: Unusual Activity Detected on Your Account");
+      setMessage(
+        "Hello,\n\nOur monitoring noticed unusual activity associated with your TrussQA workspace. As a precaution, we recommend:\n\n1. Rotating your project access code from your dashboard.\n2. Updating your account password.\n3. Reviewing your assigned team members.\n\nIf you did not authorize recent changes, please reply or contact support immediately so we can lock down your workspace.\n\nRegards,\nTrussQA Security Ops"
+      );
+    } else {
+      setCategory("update");
+      setMode("broadcast");
+      setSubject("TrussQA Platform Update: What's New");
+      setMessage(
+        "Hello,\n\nWe have shipped a new set of improvements across TrussQA, including enhanced reporting, custom branding options, and faster scope sign-offs.\n\nLog in to your dashboard to check out the updates.\n\nBest,\nTrussQA Team"
+      );
+    }
+  };
+
+  const handleSendEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const confirmMsg =
+      mode === "broadcast"
+        ? "Send this email via BCC to ALL registered agencies and project owners?"
+        : `Send this email to ${recipientEmail}?`;
+    if (!confirm(confirmMsg)) return;
+
+    setSending(true);
+    setFeedback(null);
+    try {
+      const res = await fetch("/api/admin/ops", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "send_email",
+          mode,
+          category,
+          recipientEmail,
+          subject,
+          message,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setFeedback({ type: "ok", text: data.message });
+        setSubject("");
+        setMessage("");
+      } else {
+        setFeedback({ type: "err", text: data.error || "Failed to send email." });
+      }
+    } catch {
+      setFeedback({ type: "err", text: "Network error while sending email." });
+    } finally {
+      setSending(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* System Health Card */}
+      <section className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-100">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <Activity className="w-4 h-4" />
+            </div>
+            <div>
+              <h2 className="text-base font-bold text-slate-900">System Health & Diagnostics</h2>
+              <p className="text-xs text-slate-500">
+                Live MongoDB latency, SMTP status, and stuck quote alerts
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={runHealthCheck}
+            className="text-xs font-medium text-slate-600 hover:text-slate-900 bg-white border border-slate-200 px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 cursor-pointer"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loadingHealth ? "animate-spin" : ""}`} />
+            <span>Re-ping</span>
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
+          <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/50">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              MongoDB Ping
+            </span>
+            <p className="text-lg font-black mt-1 text-slate-900">
+              {loadingHealth
+                ? "Checking..."
+                : health?.db?.connected
+                ? `${health.db.latencyMs} ms`
+                : "Offline"}
+            </p>
+          </div>
+
+          <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/50">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              SMTP Config
+            </span>
+            <p
+              className={`text-lg font-black mt-1 ${
+                health?.smtpConfigured ? "text-emerald-700" : "text-rose-600"
+              }`}
+            >
+              {loadingHealth
+                ? "Checking..."
+                : health?.smtpConfigured
+                ? "Ready"
+                : "Missing .env"}
+            </p>
+          </div>
+
+          <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/50">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-amber-600">
+              Stuck Quotes (&gt;7 days)
+            </span>
+            <p className="text-lg font-black mt-1 text-slate-900">
+              {loadingHealth ? "—" : health?.diagnostics?.stuckPendingQuotes ?? 0}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100">
+          <input
+            type="email"
+            placeholder="Your email for SMTP test (optional if SMTP_USER is set)"
+            value={testEmail}
+            onChange={(e) => setTestEmail(e.target.value)}
+            className="flex-1 min-w-[220px] text-xs bg-white border border-slate-200 rounded-lg px-3 py-2 outline-none focus:border-indigo-500"
+          />
+          <button
+            type="button"
+            disabled={testingSmtp}
+            onClick={handleTestSmtp}
+            className="text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-lg transition cursor-pointer disabled:opacity-60"
+          >
+            {testingSmtp ? "Sending Test..." : "Send Test Email"}
+          </button>
+        </div>
+      </section>
+
+      {/* Email Broadcast & Account Alerts Card */}
+      <section className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-100">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+              <Megaphone className="w-4 h-4" />
+            </div>
+            <div>
+              <h2 className="text-base font-bold text-slate-900">
+                Broadcasts & Account Security Alerts
+              </h2>
+              <p className="text-xs text-slate-500">
+                Send policy updates to all agencies (via BCC) or alert a specific account
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => applyTemplate("privacy")}
+              className="text-[11px] font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-2.5 py-1.5 rounded-lg transition cursor-pointer"
+            >
+              Privacy Policy Template
+            </button>
+            <button
+              type="button"
+              onClick={() => applyTemplate("security")}
+              className="text-[11px] font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 px-2.5 py-1.5 rounded-lg transition flex items-center gap-1 cursor-pointer"
+            >
+              <ShieldAlert className="w-3 h-3" />
+              <span>Suspicious Activity</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => applyTemplate("update")}
+              className="text-[11px] font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 px-2.5 py-1.5 rounded-lg transition cursor-pointer"
+            >
+              Platform Update
+            </button>
+          </div>
+        </div>
+
+        {feedback && (
+          <div
+            className={`mb-4 p-3 rounded-xl text-xs font-semibold border ${
+              feedback.type === "ok"
+                ? "bg-emerald-50 border-emerald-200 text-emerald-700"
+                : "bg-rose-50 border-rose-200 text-rose-600"
+            }`}
+          >
+            {feedback.text}
+          </div>
+        )}
+
+        <form onSubmit={handleSendEmail} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                Recipient Mode
+              </label>
+              <select
+                value={mode}
+                onChange={(e) => setMode(e.target.value as "broadcast" | "individual")}
+                className="w-full text-xs bg-white border border-slate-200 rounded-lg px-3 py-2 outline-none focus:border-indigo-500"
+              >
+                <option value="broadcast">All Agencies & Owners (BCC Broadcast)</option>
+                <option value="individual">Single Company / Account</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                Email Badge Category
+              </label>
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value as "policy" | "security" | "update")}
+                className="w-full text-xs bg-white border border-slate-200 rounded-lg px-3 py-2 outline-none focus:border-indigo-500"
+              >
+                <option value="policy">Policy Update (Indigo)</option>
+                <option value="security">Security Notice (Red)</option>
+                <option value="update">Platform Update (Green)</option>
+              </select>
+            </div>
+          </div>
+
+          {mode === "individual" && (
+            <div>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                Target Company / Account Email
+              </label>
+              <input
+                type="email"
+                list="agency-emails"
+                required
+                placeholder="owner@agency.com"
+                value={recipientEmail}
+                onChange={(e) => setRecipientEmail(e.target.value)}
+                className="w-full text-xs bg-white border border-slate-200 rounded-lg px-3 py-2 outline-none focus:border-indigo-500"
+              />
+              <datalist id="agency-emails">
+                {companies.map((c) => (
+                  <option key={c.id} value={c.email}>
+                    {c.agencyName}
+                  </option>
+                ))}
+              </datalist>
+            </div>
+          )}
+
+          <div>
+            <label className="block text-[11px] font-bold text-slate-600 mb-1">Subject</label>
+            <input
+              type="text"
+              required
+              placeholder="e.g., Updated Privacy Policy — TrussQA"
+              value={subject}
+              onChange={(e) => setSubject(e.target.value)}
+              className="w-full text-xs bg-white border border-slate-200 rounded-lg px-3 py-2 outline-none focus:border-indigo-500"
+            />
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-bold text-slate-600 mb-1">Message</label>
+            <textarea
+              required
+              rows={6}
+              placeholder="Write your update or security notice..."
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              className="w-full text-xs bg-white border border-slate-200 rounded-lg px-3 py-2 outline-none focus:border-indigo-500 leading-relaxed"
+            />
+          </div>
+
+          <div className="flex justify-end">
+            <button
+              type="submit"
+              disabled={sending}
+              className="inline-flex items-center gap-2 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-lg transition cursor-pointer disabled:opacity-60"
+            >
+              <Send className="w-3.5 h-3.5" />
+              <span>
+                {sending
+                  ? "Sending..."
+                  : mode === "broadcast"
+                  ? "Send Broadcast Email"
+                  : "Send Account Alert"}
+              </span>
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  );
+}
+
 export default function AdminPage() {
   const router = useRouter();
   const [companies, setCompanies] = useState<CompanyRecord[]>([]);
@@ -294,7 +662,7 @@ export default function AdminPage() {
   const [loadingData, setLoadingData] = useState(true);
   const [dataError, setDataError] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
-  const [activeTab, setActiveTab] = useState<"inbox" | "projects" | "audit">("projects");
+  const [activeTab, setActiveTab] = useState<"inbox" | "projects" | "audit" | "ops">("projects");
 
   const fetchAdminData = async () => {
     setLoadingData(true);
@@ -542,9 +910,22 @@ export default function AdminPage() {
               <Inbox className="w-3.5 h-3.5" />
               <span>Contact Messages</span>
             </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab("ops")}
+              className={`inline-flex items-center gap-2 text-xs font-bold px-4 py-2 rounded-lg transition cursor-pointer ${
+                activeTab === "ops"
+                  ? "bg-indigo-600 text-white shadow-xs"
+                  : "bg-white text-slate-600 border border-slate-200 hover:text-slate-900"
+              }`}
+            >
+              <Activity className="w-3.5 h-3.5" />
+              <span>Ops & Email</span>
+            </button>
           </div>
 
-          {activeTab !== "inbox" && (
+          {activeTab !== "inbox" && activeTab !== "ops" && (
             <div className="relative w-full sm:w-64">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
               <input
@@ -560,6 +941,8 @@ export default function AdminPage() {
 
         {/* Tab Content */}
         {activeTab === "inbox" && <ContactInboxSection />}
+
+        {activeTab === "ops" && <OpsAndEmailSection companies={companies} />}
 
         {activeTab === "projects" && (
           <div className="space-y-6">
