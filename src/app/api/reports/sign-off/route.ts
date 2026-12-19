@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import crypto from "crypto";
 import { connectToDatabase } from "@/lib/mongodb";
+import { sendScopeApprovedConfirmationEmail } from "@/lib/mail";
 import { ObjectId } from "mongodb";
 
 export async function POST(req: Request) {
@@ -36,6 +37,10 @@ export async function POST(req: Request) {
       );
     }
 
+    const project = report.projectId
+      ? await db.collection("projects").findOne({ slug: report.projectId })
+      : null;
+
     const signedAt = new Date().toISOString();
     const ipAddress =
       req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
@@ -68,6 +73,38 @@ export async function POST(req: Request) {
         updatedAt: signedAt,
       },
     });
+
+    // Send white-labeled confirmation receipt email to signer (and project owner if distinct)
+    const recipients = Array.from(
+      new Set(
+        [signerEmail, project?.ownerEmail]
+          .filter((e): e is string => Boolean(e && e.includes("@")))
+          .map((e) => e.trim())
+      )
+    );
+
+    const estimate = report.scopeApproval?.estimate;
+    const formattedSignedAt = new Date(signedAt).toLocaleString();
+
+    for (const to of recipients) {
+      try {
+        await sendScopeApprovedConfirmationEmail({
+          to,
+          projectName: project?.name || report.projectId || "Project Workspace",
+          ticketSummary: report.summary || "Scope Expansion Item",
+          amount: estimate?.amount ?? 0,
+          currency: estimate?.currency || "INR",
+          signerName,
+          signerEmail,
+          signerPhone,
+          signedAt: formattedSignedAt,
+          auditToken,
+          branding: project?.branding || undefined,
+        });
+      } catch (mailErr) {
+        console.error(`Scope sign-off receipt email failed for ${to}:`, mailErr);
+      }
+    }
 
     return NextResponse.json({
       success: true,

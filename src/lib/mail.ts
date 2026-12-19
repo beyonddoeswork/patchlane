@@ -1,5 +1,11 @@
 import nodemailer from "nodemailer";
 
+export interface EmailBranding {
+  agencyName?: string;
+  logoUrl?: string;
+  accentColor?: string;
+}
+
 function getTransporter() {
   const user = process.env.SMTP_USER?.trim();
   const pass = process.env.SMTP_PASSWORD?.trim();
@@ -34,6 +40,50 @@ export function getBaseUrl(explicitOrigin?: string | null) {
     return process.env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "");
   }
   return "http://localhost:3000";
+}
+
+// Helper to render white-labeled email header
+function renderBrandHeader(branding?: EmailBranding) {
+  const accent = branding?.accentColor || "#4f46e5";
+  const agencyName = branding?.agencyName?.trim();
+  const logoUrl = branding?.logoUrl?.trim();
+
+  if (logoUrl || agencyName) {
+    return `
+      <div style="margin-bottom: 24px; display: flex; align-items: center; gap: 10px;">
+        ${
+          logoUrl
+            ? `<img src="${logoUrl}" alt="${agencyName || "Agency Logo"}" style="height: 28px; max-width: 140px; object-fit: contain; display: block; border-radius: 4px;" />`
+            : ""
+        }
+        ${
+          agencyName
+            ? `<span style="font-size: 20px; font-weight: 800; color: #0f172a; letter-spacing: -0.02em;">${agencyName}</span>`
+            : ""
+        }
+      </div>
+    `;
+  }
+
+  return `
+    <div style="margin-bottom: 24px;">
+      <span style="font-size: 24px; font-weight: 900; color: #0f172a; letter-spacing: -0.03em;">
+        TrussQA<span style="color: ${accent};">.</span>
+      </span>
+    </div>
+  `;
+}
+
+// Helper to build the "From" header and footer attribution
+function getBrandMeta(branding?: EmailBranding, defaultFromName = "TrussQA") {
+  const agencyName = branding?.agencyName?.trim();
+  const accent = branding?.accentColor || "#4f46e5";
+  const fromName = agencyName ? `${agencyName} (via TrussQA)` : defaultFromName;
+  const footerAttribution = agencyName
+    ? `Sent by TrussQA on behalf of <strong>${agencyName}</strong>.`
+    : `Automated notification sent via TrussQA.`;
+
+  return { agencyName, accent, fromName, footerAttribution };
 }
 
 // 1. Developer Invitation Email
@@ -180,6 +230,7 @@ interface ClientConfirmMailOptions {
   projectName: string;
   summary: string;
   url?: string;
+  branding?: EmailBranding;
 }
 
 export async function sendClientReportConfirmationEmail({
@@ -187,23 +238,22 @@ export async function sendClientReportConfirmationEmail({
   projectName,
   summary,
   url,
+  branding,
 }: ClientConfirmMailOptions) {
   const transporter = getTransporter();
+  const { agencyName, fromName, footerAttribution } = getBrandMeta(branding, "TrussQA Support");
+  const headerHtml = renderBrandHeader(branding);
 
   const htmlContent = `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 32px 24px; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px;">
-      <div style="margin-bottom: 24px;">
-        <span style="font-size: 24px; font-weight: 900; color: #0f172a; letter-spacing: -0.03em;">
-          TrussQA<span style="color: #4f46e5;">.</span>
-        </span>
-      </div>
+      ${headerHtml}
 
       <h2 style="font-size: 18px; font-weight: 700; color: #0f172a; margin-bottom: 12px;">
         We've received your request!
       </h2>
 
       <p style="font-size: 14px; color: #475569; line-height: 1.6; margin-bottom: 16px;">
-        Thank you for submitting your feedback for <strong>${projectName}</strong>. Our development team has received the item and is actively reviewing it.
+        Thank you for submitting your feedback for <strong>${projectName}</strong>. ${agencyName ? `The <strong>${agencyName}</strong> team` : "Our development team"} has received the item and is actively reviewing it.
       </p>
 
       <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 24px;">
@@ -221,13 +271,13 @@ export async function sendClientReportConfirmationEmail({
       </p>
 
       <p style="font-size: 12px; color: #94a3b8; line-height: 1.5; margin: 0; border-top: 1px solid #f1f5f9; padding-top: 16px;">
-        Automated notification sent via TrussQA on behalf of the engineering team.
+        ${footerAttribution}
       </p>
     </div>
   `;
 
   await transporter.sendMail({
-    from: `"TrussQA Support" <${process.env.SMTP_USER}>`,
+    from: `"${fromName}" <${process.env.SMTP_USER}>`,
     to,
     subject: `Request Received: ${summary}`,
     html: htmlContent,
@@ -332,6 +382,7 @@ interface ScopeApprovalEmailOptions {
   hours?: number | string;
   developerNotes?: string;
   appUrl?: string;
+  branding?: EmailBranding;
 }
 
 export async function sendScopeApprovalRequestEmail({
@@ -345,19 +396,18 @@ export async function sendScopeApprovalRequestEmail({
   hours,
   developerNotes,
   appUrl,
+  branding,
 }: ScopeApprovalEmailOptions) {
   const transporter = getTransporter();
   const baseUrl = getBaseUrl(appUrl);
   const approvalUrl = `${baseUrl}/report/${projectSlug}/approve/${ticketId}`;
   const formattedPrice = currency === "INR" ? `₹${amount}` : `$${amount}`;
+  const { agencyName, accent, fromName, footerAttribution } = getBrandMeta(branding, "TrussQA Workspaces");
+  const headerHtml = renderBrandHeader(branding);
 
   const htmlContent = `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 580px; margin: 0 auto; padding: 32px 24px; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px;">
-      <div style="margin-bottom: 24px;">
-        <span style="font-size: 24px; font-weight: 900; color: #0f172a; letter-spacing: -0.03em;">
-          TrussQA<span style="color: #4f46e5;">.</span>
-        </span>
-      </div>
+      ${headerHtml}
 
       <div style="display: inline-block; background-color: #eff6ff; border: 1px solid #bfdbfe; color: #1d4ed8; padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 12px;">
         Scope Authorization Required
@@ -368,7 +418,7 @@ export async function sendScopeApprovalRequestEmail({
       </h2>
 
       <p style="font-size: 14px; color: #475569; line-height: 1.6; margin-bottom: 20px;">
-        The engineering team for <strong>${projectName}</strong> has reviewed your feedback item. Because this request represents new capabilities outside standard warranty coverage, work has been paused pending your digital authorization.
+        ${agencyName ? `The team at <strong>${agencyName}</strong>` : `The engineering team for <strong>${projectName}</strong>`} has reviewed your feedback item. Because this request represents new capabilities outside standard warranty coverage, work has been paused pending your digital authorization.
       </p>
 
       <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 18px; margin-bottom: 24px;">
@@ -384,7 +434,7 @@ export async function sendScopeApprovalRequestEmail({
             <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #64748b; margin-bottom: 2px;">
               Authorized Quote
             </div>
-            <div style="font-size: 18px; font-weight: 800; color: #4f46e5;">
+            <div style="font-size: 18px; font-weight: 800; color: ${accent};">
               ${formattedPrice}
             </div>
           </div>
@@ -413,21 +463,25 @@ export async function sendScopeApprovalRequestEmail({
       </div>
 
       <div style="margin-bottom: 28px;">
-        <a href="${approvalUrl}" style="background-color: #4f46e5; color: #ffffff; text-decoration: none; font-size: 14px; font-weight: 700; padding: 13px 26px; border-radius: 8px; display: inline-block;">
+        <a href="${approvalUrl}" style="background-color: ${accent}; color: #ffffff; text-decoration: none; font-size: 14px; font-weight: 700; padding: 13px 26px; border-radius: 8px; display: inline-block;">
           Review & Digitally Sign Scope &rarr;
         </a>
       </div>
 
       <p style="font-size: 12px; color: #94a3b8; line-height: 1.5; margin: 0; border-top: 1px solid #f1f5f9; padding-top: 16px;">
-        Authorized digital signatures are recorded with timestamp and verification audit hashing for contract and invoicing compliance.
+        ${footerAttribution} Authorized digital signatures are recorded with timestamp and verification audit hashing for contract and invoicing compliance.
       </p>
     </div>
   `;
 
+  const subject = agencyName
+    ? `[Approval Required] Scope Quote from ${agencyName} — ${projectName}`
+    : `[Approval Required] Scope Expansion for ${projectName}: ${ticketSummary}`;
+
   await transporter.sendMail({
-    from: `"TrussQA Workspaces" <${process.env.SMTP_USER}>`,
+    from: `"${fromName}" <${process.env.SMTP_USER}>`,
     to,
-    subject: `[Approval Required] Scope Expansion for ${projectName}: ${ticketSummary}`,
+    subject,
     html: htmlContent,
   });
 }
@@ -444,6 +498,7 @@ interface ScopeApprovedConfirmationOptions {
   signerPhone: string;
   signedAt: string;
   auditToken: string;
+  branding?: EmailBranding;
 }
 
 export async function sendScopeApprovedConfirmationEmail({
@@ -457,17 +512,16 @@ export async function sendScopeApprovedConfirmationEmail({
   signerPhone,
   signedAt,
   auditToken,
+  branding,
 }: ScopeApprovedConfirmationOptions) {
   const transporter = getTransporter();
   const formattedPrice = currency === "INR" ? `₹${amount}` : `$${amount}`;
+  const { agencyName, accent, fromName, footerAttribution } = getBrandMeta(branding, "TrussQA Compliance");
+  const headerHtml = renderBrandHeader(branding);
 
   const htmlContent = `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 580px; margin: 0 auto; padding: 32px 24px; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px;">
-      <div style="margin-bottom: 24px;">
-        <span style="font-size: 24px; font-weight: 900; color: #0f172a; letter-spacing: -0.03em;">
-          TrussQA<span style="color: #4f46e5;">.</span>
-        </span>
-      </div>
+      ${headerHtml}
 
       <div style="display: inline-block; background-color: #ecfdf5; border: 1px solid #a7f3d0; color: #047857; padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 12px;">
         ✓ Digitally Authorized & Executed
@@ -478,14 +532,14 @@ export async function sendScopeApprovedConfirmationEmail({
       </h2>
 
       <p style="font-size: 14px; color: #475569; line-height: 1.6; margin-bottom: 20px;">
-        Digital authorization has been recorded for the following out-of-warranty item. The development team has been notified to proceed.
+        Digital authorization has been recorded for the following out-of-warranty item. ${agencyName ? `<strong>${agencyName}</strong> has` : "The development team has"} been notified to proceed.
       </p>
 
       <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 18px; margin-bottom: 24px;">
         <div style="font-size: 13px; font-weight: 600; color: #0f172a; margin-bottom: 12px;">
           Item: "${ticketSummary}"
         </div>
-        <div style="font-size: 15px; font-weight: 800; color: #4f46e5; margin-bottom: 14px;">
+        <div style="font-size: 15px; font-weight: 800; color: ${accent}; margin-bottom: 14px;">
           Approved Cost: ${formattedPrice}
         </div>
 
@@ -500,13 +554,13 @@ export async function sendScopeApprovedConfirmationEmail({
       </div>
 
       <p style="font-size: 12px; color: #94a3b8; line-height: 1.5; margin: 0; border-top: 1px solid #f1f5f9; padding-top: 16px;">
-        This document serves as an immutable confirmation record for both client and agency billing.
+        ${footerAttribution} This document serves as an immutable confirmation record for both client and agency billing.
       </p>
     </div>
   `;
 
   await transporter.sendMail({
-    from: `"TrussQA Compliance" <${process.env.SMTP_USER}>`,
+    from: `"${fromName}" <${process.env.SMTP_USER}>`,
     to,
     subject: `[Signed Scope Receipt] ${projectName}: ${ticketSummary}`,
     html: htmlContent,

@@ -61,6 +61,7 @@ export async function POST(req: Request) {
           projectName: project?.name || projectId,
           summary,
           url,
+          branding: project?.branding || undefined,
         });
       } catch (emailErr) {
         console.error("Client report confirmation email failed:", emailErr);
@@ -182,6 +183,7 @@ export async function PATCH(req: Request) {
           hours,
           developerNotes,
           appUrl: origin,
+          branding: project?.branding || undefined,
         });
       } catch (mailErr) {
         console.error("Scope authorization request email failed:", mailErr);
