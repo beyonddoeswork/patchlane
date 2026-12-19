@@ -34,7 +34,7 @@ export default function TermsPage() {
           <h1 className="text-3xl font-black text-slate-900 tracking-tight">Terms of Service</h1>
           <p className="text-xs text-slate-500 mt-1">
             Last Updated: {lastUpdated} &bull; Effective Date: {effectiveDate} &bull; Website:{" "}
-            <a href="https://trussqa.com" className="text-indigo-600 hover:underline">
+            <a href="https://trussqa.vercel.app" className="text-indigo-600 hover:underline">
               trussqa.com
             </a>
           </p>
@@ -353,7 +353,7 @@ export default function TermsPage() {
             <div><strong>Operator:</strong> TrussQA</div>
             <div><strong>Email:</strong> <a href="mailto:trussqa@gmail.com" className="font-mono text-indigo-600 hover:underline">trussqa@gmail.com</a></div>
             <div><strong>Address:</strong> (Only Accepting Email, for requirment please mail us to share private address on Email)</div>
-            <div><strong>Website:</strong> <a href="https://trussqa.com" className="text-indigo-600 hover:underline">https://trussqa.com</a></div>
+            <div><strong>Website:</strong> <a href="https://trussqa.vercel.app" className="text-indigo-600 hover:underline">https://trussqa.vercel.app</a></div>
           </section>
         </div>
       </main>

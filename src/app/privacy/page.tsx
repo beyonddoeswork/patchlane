@@ -34,7 +34,7 @@ export default function PrivacyPage() {
           <h1 className="text-3xl font-black text-slate-900 tracking-tight">Privacy Policy</h1>
           <p className="text-xs text-slate-500 mt-1">
             Last Updated: {lastUpdated} &bull; Effective Date: {effectiveDate} &bull; Website:{" "}
-            <a href="https://trussqa.com" className="text-indigo-600 hover:underline">
+            <a href="https://trussqa.vercel.app" className="text-indigo-600 hover:underline">
               trussqa.com
             </a>
           </p>
