@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { getAuth, deleteUser } from "firebase/auth";
 import { motion, AnimatePresence } from "framer-motion";
 import { HoldToDeleteAccount } from "@/components/HoldToDeleteAccount";
+import { PlatformBanner } from "@/components/PlatformBanner";
 import {
   LogOut,
   ExternalLink,
@@ -727,6 +728,7 @@ export default function Dashboard() {
 
   return (
     <div className="min-h-screen bg-slate-100 flex flex-col relative overflow-x-hidden">
+      <PlatformBanner />
       <header className="bg-white border-b border-slate-200 px-6 py-3.5 flex items-center justify-between sticky top-0 z-30">
         <div className="flex items-center gap-4">
           <div className="h-5 w-px bg-slate-200 hidden sm:block" />

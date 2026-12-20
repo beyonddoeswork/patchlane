@@ -290,6 +290,140 @@ function ContactInboxSection() {
   );
 }
 
+function PlatformStatusControl() {
+  const [bannerEnabled, setBannerEnabled] = useState(false);
+  const [bannerText, setBannerText] = useState("");
+  const [bannerTone, setBannerTone] = useState<"info" | "warning" | "critical">("info");
+  const [readOnlyMode, setReadOnlyMode] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [feedback, setFeedback] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch("/api/platform/status", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        setBannerEnabled(Boolean(data.bannerEnabled));
+        setBannerText(data.bannerText || "");
+        setBannerTone(data.bannerTone || "info");
+        setReadOnlyMode(Boolean(data.readOnlyMode));
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setFeedback(null);
+    try {
+      const res = await fetch("/api/platform/status", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          bannerEnabled,
+          bannerText,
+          bannerTone,
+          readOnlyMode,
+        }),
+      });
+      if (res.ok) {
+        setFeedback("Platform status updated live.");
+      } else {
+        setFeedback("Failed to save platform status.");
+      }
+    } catch {
+      setFeedback("Network error while saving status.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <section className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs">
+      <div className="flex items-center gap-2.5 pb-4 mb-5 border-b border-slate-100">
+        <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+          <Megaphone className="w-4 h-4" />
+        </div>
+        <div>
+          <h2 className="text-base font-bold text-slate-900">
+            Platform Banner & Maintenance Mode
+          </h2>
+          <p className="text-xs text-slate-500">
+            Display a live notice across every agency dashboard or freeze new writes during deploys
+          </p>
+        </div>
+      </div>
+
+      <form onSubmit={handleSave} className="space-y-4">
+        <div className="flex flex-wrap gap-5">
+          <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={bannerEnabled}
+              onChange={(e) => setBannerEnabled(e.target.checked)}
+              className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+            />
+            <span>Show Announcement Banner</span>
+          </label>
+
+          <label className="inline-flex items-center gap-2 text-xs font-semibold text-rose-700 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={readOnlyMode}
+              onChange={(e) => setReadOnlyMode(e.target.checked)}
+              className="rounded border-rose-300 text-rose-600 focus:ring-rose-500"
+            />
+            <span>Enable Read-Only Maintenance Mode</span>
+          </label>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+          <div className="sm:col-span-3">
+            <label className="block text-[11px] font-bold text-slate-600 mb-1">
+              Banner Message
+            </label>
+            <input
+              type="text"
+              maxLength={280}
+              placeholder="e.g. Scheduled database update tonight at 11:30 PM IST."
+              value={bannerText}
+              onChange={(e) => setBannerText(e.target.value)}
+              className="w-full text-xs bg-white border border-slate-200 rounded-lg px-3 py-2 outline-none focus:border-indigo-500"
+            />
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-bold text-slate-600 mb-1">
+              Color Tone
+            </label>
+            <select
+              value={bannerTone}
+              onChange={(e) => setBannerTone(e.target.value as "info" | "warning" | "critical")}
+              className="w-full text-xs bg-white border border-slate-200 rounded-lg px-3 py-2 outline-none focus:border-indigo-500"
+            >
+              <option value="info">Info (Indigo)</option>
+              <option value="warning">Warning (Amber)</option>
+              <option value="critical">Critical (Red)</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between gap-3 pt-1">
+          <span className="text-xs font-semibold text-emerald-700">
+            {feedback || ""}
+          </span>
+          <button
+            type="submit"
+            disabled={saving}
+            className="text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white px-5 py-2 rounded-lg transition cursor-pointer disabled:opacity-60"
+          >
+            {saving ? "Saving..." : "Save Live Status"}
+          </button>
+        </div>
+      </form>
+    </section>
+  );
+}
+
 function OpsAndEmailSection({ companies }: { companies: CompanyRecord[] }) {
   const [health, setHealth] = useState<{
     status: string;
@@ -412,6 +546,8 @@ function OpsAndEmailSection({ companies }: { companies: CompanyRecord[] }) {
 
   return (
     <div className="space-y-6">
+      <PlatformStatusControl />
+
       {/* System Health Card */}
       <section className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-100">
