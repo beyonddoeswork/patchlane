@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import JobApplyModal from "@/components/JobApplyModal";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -26,6 +27,7 @@ interface Job {
 export default function JobsPage() {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [loading, setLoading] = useState(true);
+  const [selectedJob, setSelectedJob] = useState<Job | null>(null);
 
   useEffect(() => {
     const loadJobs = async () => {
@@ -99,66 +101,64 @@ export default function JobsPage() {
           </div>
         ) : (
           <div className="space-y-4">
-            {jobs.map((job) => {
-              const applyHref =
-                job.applyUrl ||
-                `mailto:careers@trussqa.com?subject=${encodeURIComponent(
-                  `Application for ${job.title}`
-                )}`;
-              const isExternal = Boolean(job.applyUrl);
-
-              return (
-                <div
-                  key={job._id}
-                  className="rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-indigo-500/40 p-6 transition"
-                >
-                  <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-                    <div className="space-y-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/20">
-                          {job.department}
-                        </span>
-                      </div>
-                      <h2 className="text-lg font-bold text-white">
-                        {job.title}
-                      </h2>
-                      <div className="flex flex-wrap items-center gap-4 text-xs text-slate-400">
-                        <span className="inline-flex items-center gap-1">
-                          <MapPin className="w-3.5 h-3.5 text-slate-500" />
-                          {job.location}
-                        </span>
-                        <span className="inline-flex items-center gap-1">
-                          <Clock className="w-3.5 h-3.5 text-slate-500" />
-                          {job.type}
-                        </span>
-                        {job.salary && (
-                          <span className="inline-flex items-center gap-1">
-                            <IndianRupee className="w-3.5 h-3.5 text-slate-500" />
-                            {job.salary}
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-xs text-slate-300 leading-relaxed whitespace-pre-line pt-2 max-w-2xl">
-                        {job.description}
-                      </p>
+            {jobs.map((job) => (
+              <div
+                key={job._id}
+                className="rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-indigo-500/40 p-6 transition"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/20">
+                        {job.department}
+                      </span>
                     </div>
-
-                    <a
-                      href={applyHref}
-                      target={isExternal ? "_blank" : undefined}
-                      rel={isExternal ? "noopener noreferrer" : undefined}
-                      className="shrink-0 inline-flex items-center justify-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-4 py-2.5 rounded-lg transition shadow-xs"
-                    >
-                      Apply Now
-                      <ArrowUpRight className="w-3.5 h-3.5" />
-                    </a>
+                    <h2 className="text-lg font-bold text-white">
+                      {job.title}
+                    </h2>
+                    <div className="flex flex-wrap items-center gap-4 text-xs text-slate-400">
+                      <span className="inline-flex items-center gap-1">
+                        <MapPin className="w-3.5 h-3.5 text-slate-500" />
+                        {job.location}
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <Clock className="w-3.5 h-3.5 text-slate-500" />
+                        {job.type}
+                      </span>
+                      {job.salary && (
+                        <span className="inline-flex items-center gap-1">
+                          <IndianRupee className="w-3.5 h-3.5 text-slate-500" />
+                          {job.salary}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-slate-300 leading-relaxed whitespace-pre-line pt-2 max-w-2xl">
+                      {job.description}
+                    </p>
                   </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setSelectedJob(job)}
+                    className="shrink-0 inline-flex items-center justify-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-4 py-2.5 rounded-lg transition shadow-xs cursor-pointer"
+                  >
+                    Apply Now
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </button>
                 </div>
-              );
-            })}
+              </div>
+            ))}
           </div>
         )}
       </main>
+
+      {selectedJob && (
+        <JobApplyModal
+          jobId={selectedJob._id}
+          jobTitle={selectedJob.title}
+          onClose={() => setSelectedJob(null)}
+        />
+      )}
 
       <footer className="border-t border-slate-800/80 px-6 py-6 max-w-5xl w-full mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
         <div>

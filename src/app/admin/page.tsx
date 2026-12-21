@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import AdminJobsControl from "@/components/AdminJobsControl";
+import AdminApplicationsPanel from "@/components/AdminApplicationsPanel";
 import {
   Mail,
   CheckCircle2,
@@ -1241,7 +1242,12 @@ export default function AdminPage() {
         {/* Tab Content */}
         {activeTab === "inbox" && <ContactInboxSection />}
 
-        {activeTab === "jobs" && <AdminJobsControl />}
+        {activeTab === "jobs" && (
+          <div className="space-y-6">
+            <AdminJobsControl />
+            <AdminApplicationsPanel />
+          </div>
+        )}
 
         {activeTab === "ops" && <OpsAndEmailSection companies={companies} />}
 
