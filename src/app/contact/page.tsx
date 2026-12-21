@@ -104,7 +104,7 @@ export default function ContactPage() {
                 <div>
                   <h3 className="text-xs font-bold text-slate-900">Response Time</h3>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Typically within 4 business hours (Mon–Sat).
+                    Typically within 1 business days (Mon–Fri).
                   </p>
                 </div>
               </div>
