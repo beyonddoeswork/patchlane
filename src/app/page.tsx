@@ -214,7 +214,7 @@ export default function Home() {
       <section className="max-w-5xl mx-auto px-6 py-20">
         <div className="text-center mb-14">
           <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-950 tracking-tight">
-            Stop losing 5+ hours every sprint decoding client complaints.
+            Stop losing hours every sprint decoding client complaints.
           </h2>
           <p className="text-sm sm:text-base text-slate-600 mt-3 max-w-xl mx-auto">
             Clients aren't software engineers. When they find an issue, they send vague messages across 3 different channels.
