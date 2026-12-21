@@ -41,6 +41,19 @@ function buildEmailContent(
     string,
     { subject: string; badge: string; badgeBg: string; badgeColor: string; heading: string; paragraphs: string[] }
   > = {
+    applied: {
+      subject: `Application Received: ${jobTitle} at TrussQA`,
+      badge: "Application Received",
+      badgeBg: "#e0e7ff",
+      badgeColor: "#3730a3",
+      heading: "Thanks for applying to TrussQA!",
+      paragraphs: [
+        `Hi ${firstName},`,
+        `We've received your application for the <strong>${jobTitle}</strong> role at TrussQA. Thanks for taking the time to share your profile and work with us.`,
+        `Our team reviews every application personally. If your experience is a strong fit for what we need right now, we'll reach out with next steps within a few days.`,
+        `In the meantime, feel free to explore what we're building at TrussQA. We appreciate your interest!`,
+      ],
+    },
     reviewing: {
       subject: `We're reviewing your application — ${jobTitle} at TrussQA`,
       badge: "Under Review",
@@ -256,6 +269,27 @@ export async function POST(req: Request) {
     };
 
     const result = await db.collection("job_applications").insertOne(record);
+
+    // Send automatic confirmation email to applicant
+    const transporter = getTransporter();
+    if (transporter) {
+      try {
+        const { subject, html, text } = buildEmailContent(
+          "applied",
+          record.fullName,
+          record.jobTitle
+        );
+        await transporter.sendMail({
+          from: process.env.SMTP_FROM || process.env.SMTP_USER,
+          to: record.email,
+          subject,
+          text,
+          html,
+        });
+      } catch (mailErr) {
+        console.error("Failed to send application confirmation email:", mailErr);
+      }
+    }
 
     return NextResponse.json({
       success: true,
