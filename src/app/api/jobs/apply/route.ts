@@ -21,6 +21,166 @@ function getTransporter() {
   });
 }
 
+function buildEmailContent(
+  status: string,
+  fullName: string,
+  jobTitle: string,
+  customNote?: string
+) {
+  const firstName = fullName.trim().split(" ")[0] || fullName;
+  const noteHtml = customNote?.trim()
+    ? `
+      <div style="margin: 24px 0; padding: 16px 18px; background-color: #f8fafc; border-left: 4px solid #4f46e5; border-radius: 6px;">
+        <p style="margin: 0 0 6px 0; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #4f46e5;">Note from our Hiring Team</p>
+        <p style="margin: 0; font-size: 14px; line-height: 1.6; color: #334155; white-space: pre-line;">${customNote.trim()}</p>
+      </div>
+    `
+    : "";
+
+  const templates: Record<
+    string,
+    { subject: string; badge: string; badgeBg: string; badgeColor: string; heading: string; paragraphs: string[] }
+  > = {
+    reviewing: {
+      subject: `We're reviewing your application — ${jobTitle} at TrussQA`,
+      badge: "Under Review",
+      badgeBg: "#e0e7ff",
+      badgeColor: "#3730a3",
+      heading: "Your application is in review",
+      paragraphs: [
+        `Hi ${firstName},`,
+        `Thanks for applying for the <strong>${jobTitle}</strong> role at TrussQA. Our team has received your profile and is currently going through your experience and work.`,
+        `We keep our hiring process focused and transparent—if your background aligns with what we need right now, we'll reach out with next steps within a few days.`,
+      ],
+    },
+    interview: {
+      subject: `Interview Invitation: ${jobTitle} at TrussQA`,
+      badge: "Interview Round",
+      badgeBg: "#fef3c7",
+      badgeColor: "#92400e",
+      heading: "We'd love to talk to you!",
+      paragraphs: [
+        `Hi ${firstName},`,
+        `Great news—after reviewing your application for the <strong>${jobTitle}</strong> position, we were really impressed by your profile and would love to move you forward to the interview round.`,
+        `This will be a relaxed, practical conversation to get to know your work better, walk through how we build at TrussQA, and answer any questions you have about the role.`,
+        customNote?.trim()
+          ? `Here are the details to get started:`
+          : `Reply directly to this email with a couple of time slots that work well for you over the next few days, and we'll send over a calendar invite.`,
+      ],
+    },
+    hired: {
+      subject: `Welcome to TrussQA — Offer for ${jobTitle}`,
+      badge: "Offer Extended",
+      badgeBg: "#d1fae5",
+      badgeColor: "#065f46",
+      heading: "Congratulations, you're in!",
+      paragraphs: [
+        `Hi ${firstName},`,
+        `We're thrilled to let you know that we'd love to welcome you to the TrussQA team as our next <strong>${jobTitle}</strong>!`,
+        `We really enjoyed our conversations with you and are genuinely excited about what we'll build together. We'll follow up shortly with your formal offer letter, onboarding checklist, and start-date details.`,
+        `Feel free to reply to this email if you have any questions in the meantime. Welcome aboard!`,
+      ],
+    },
+    rejected: {
+      subject: `Update on your application for ${jobTitle} — TrussQA`,
+      badge: "Application Update",
+      badgeBg: "#f1f5f9",
+      badgeColor: "#475569",
+      heading: "Thank you for applying to TrussQA",
+      paragraphs: [
+        `Hi ${firstName},`,
+        `Thank you so much for taking the time to apply for the <strong>${jobTitle}</strong> role and for your interest in what we're building at TrussQA.`,
+        `We had a strong pool of applicants for this opening, and after carefully reviewing your profile, we've decided not to move forward with your application at this time.`,
+        `This isn't a reflection of your potential—we're a small team hiring for very specific needs right now. We'll keep your resume on file for future openings, and we genuinely wish you the very best with your job search and upcoming projects.`,
+      ],
+    },
+  };
+
+  const tpl = templates[status] || {
+    subject: `Application Update — ${jobTitle} at TrussQA`,
+    badge: "Status Update",
+    badgeBg: "#e0e7ff",
+    badgeColor: "#3730a3",
+    heading: `Update on your ${jobTitle} application`,
+    paragraphs: [
+      `Hi ${firstName},`,
+      `Your application status for <strong>${jobTitle}</strong> at TrussQA has been updated to <strong>${status}</strong>.`,
+    ],
+  };
+
+  const bodyHtml = tpl.paragraphs
+    .map(
+      (p) =>
+        `<p style="margin: 0 0 16px 0; font-size: 15px; line-height: 1.65; color: #334155;">${p}</p>`
+    )
+    .join("");
+
+  const html = `
+  <!DOCTYPE html>
+  <html lang="en">
+    <head>
+      <meta charset="UTF-8" />
+      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    </head>
+    <body style="margin: 0; padding: 0; background-color: #f1f5f9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #f1f5f9; padding: 36px 16px;">
+        <tr>
+          <td align="center">
+            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width: 580px; background-color: #ffffff; border-radius: 16px; overflow: hidden; border: 1px solid #e2e8f0; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);">
+              <!-- Dark Header -->
+              <tr>
+                <td style="background-color: #020617; padding: 26px 32px;">
+                  <span style="font-size: 22px; font-weight: 900; letter-spacing: -0.03em; color: #ffffff;">TrussQA<span style="color: #6366f1;">.</span></span>
+                  <span style="float: right; font-size: 11px; font-weight: 600; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.08em; padding-top: 6px;">Careers</span>
+                </td>
+              </tr>
+              <!-- Main Content -->
+              <tr>
+                <td style="padding: 36px 32px 28px 32px;">
+                  <span style="display: inline-block; padding: 5px 12px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; border-radius: 999px; background-color: ${tpl.badgeBg}; color: ${tpl.badgeColor}; margin-bottom: 16px;">
+                    ${tpl.badge}
+                  </span>
+                  <h1 style="margin: 0 0 20px 0; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; color: #0f172a; line-height: 1.3;">
+                    ${tpl.heading}
+                  </h1>
+                  ${bodyHtml}
+                  ${noteHtml}
+                  <p style="margin: 28px 0 0 0; font-size: 14px; line-height: 1.6; color: #475569;">
+                    Best regards,<br />
+                    <strong style="color: #0f172a;">TrussQA Hiring Team</strong>
+                  </p>
+                </td>
+              </tr>
+              <!-- Footer -->
+              <tr>
+                <td style="background-color: #f8fafc; border-top: 1px solid #e2e8f0; padding: 20px 32px; text-align: center;">
+                  <p style="margin: 0; font-size: 12px; color: #64748b;">
+                    TrussQA · Client QA &amp; Scope Sign-Off Portal
+                  </p>
+                  <p style="margin: 6px 0 0 0; font-size: 11px; color: #94a3b8;">
+                    You're receiving this email because you applied for the ${jobTitle} position at TrussQA.
+                  </p>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+    </body>
+  </html>
+  `;
+
+  const plainText = [
+    ...tpl.paragraphs.map((p) => p.replace(/<\/?strong>/g, "")),
+    customNote?.trim() ? `\nNote from our Hiring Team:\n${customNote.trim()}` : "",
+    `\nBest regards,\nTrussQA Hiring Team`,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+
+  return { subject: tpl.subject, html, text: plainText };
+}
+
 export async function GET() {
   try {
     const { db } = await connectToDatabase();
@@ -141,29 +301,19 @@ export async function PATCH(req: Request) {
     if (sendEmail) {
       const transporter = getTransporter();
       if (transporter) {
-        const subjectMap: Record<string, string> = {
-          reviewing: `Application Received — ${appDoc.jobTitle} at TrussQA`,
-          interview: `Interview Invitation — ${appDoc.jobTitle} at TrussQA`,
-          hired: `Welcome to TrussQA! Offer for ${appDoc.jobTitle}`,
-          rejected: `Update on your application for ${appDoc.jobTitle} — TrussQA`,
-        };
-
-        const bodyMap: Record<string, string> = {
-          reviewing: `Hi ${appDoc.fullName},\n\nOur team is currently reviewing your application for the ${appDoc.jobTitle} role.`,
-          interview: `Hi ${appDoc.fullName},\n\nGreat news! We would love to move you forward to the interview round for the ${appDoc.jobTitle} position.`,
-          hired: `Hi ${appDoc.fullName},\n\nCongratulations! We are excited to extend an offer to join TrussQA as ${appDoc.jobTitle}.`,
-          rejected: `Hi ${appDoc.fullName},\n\nThank you for taking the time to apply for ${appDoc.jobTitle} at TrussQA. After careful review, we will not be moving forward with your application at this time.`,
-        };
-
-        const textBody = `${bodyMap[status] || ""}${
-          customNote?.trim() ? `\n\n${customNote.trim()}` : ""
-        }\n\nBest regards,\nTrussQA Hiring Team`;
+        const { subject, html, text } = buildEmailContent(
+          status,
+          appDoc.fullName,
+          appDoc.jobTitle,
+          customNote
+        );
 
         await transporter.sendMail({
           from: process.env.SMTP_FROM || process.env.SMTP_USER,
           to: appDoc.email,
-          subject: subjectMap[status] || `Application Update — ${appDoc.jobTitle}`,
-          text: textBody,
+          subject,
+          text,
+          html,
         });
         emailSent = true;
       }
