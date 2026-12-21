@@ -461,6 +461,9 @@ export default function Home() {
             <Link href="/eula" className="hover:text-slate-200 transition underline underline-offset-4">
               EULA
             </Link>
+            <Link href="/jobs" className="underline hover:text-white transition">
+              Jobs
+            </Link>
           </div>
         </div>
       </footer>

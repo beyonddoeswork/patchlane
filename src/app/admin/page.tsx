@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import AdminJobsControl from "@/components/AdminJobsControl";
 import {
   Mail,
   CheckCircle2,
@@ -35,6 +36,7 @@ import {
   ChevronUp,
   Plus,
   X,
+  Briefcase,
 } from "lucide-react";
 
 interface ContactMessage {
@@ -808,7 +810,7 @@ export default function AdminPage() {
   const [loadingData, setLoadingData] = useState(true);
   const [dataError, setDataError] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
-  const [activeTab, setActiveTab] = useState<"inbox" | "projects" | "audit" | "ops">("projects");
+  const [activeTab, setActiveTab] = useState<"inbox" | "projects" | "audit" | "ops" | "jobs">("projects");
 
   // Team Inspector state
   const [expandedSlug, setExpandedSlug] = useState<string | null>(null);
@@ -1197,6 +1199,19 @@ export default function AdminPage() {
 
             <button
               type="button"
+              onClick={() => setActiveTab("jobs")}
+              className={`inline-flex items-center gap-2 text-xs font-bold px-4 py-2 rounded-lg transition cursor-pointer ${
+                activeTab === "jobs"
+                  ? "bg-indigo-600 text-white shadow-xs"
+                  : "bg-white text-slate-600 border border-slate-200 hover:text-slate-900"
+              }`}
+            >
+              <Briefcase className="w-3.5 h-3.5" />
+              <span>Jobs</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setActiveTab("ops")}
               className={`inline-flex items-center gap-2 text-xs font-bold px-4 py-2 rounded-lg transition cursor-pointer ${
                 activeTab === "ops"
@@ -1209,7 +1224,7 @@ export default function AdminPage() {
             </button>
           </div>
 
-          {activeTab !== "inbox" && activeTab !== "ops" && (
+          {activeTab !== "inbox" && activeTab !== "ops" && activeTab !== "jobs" && (
             <div className="relative w-full sm:w-64">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
               <input
@@ -1225,6 +1240,8 @@ export default function AdminPage() {
 
         {/* Tab Content */}
         {activeTab === "inbox" && <ContactInboxSection />}
+
+        {activeTab === "jobs" && <AdminJobsControl />}
 
         {activeTab === "ops" && <OpsAndEmailSection companies={companies} />}
 
