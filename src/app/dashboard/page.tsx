@@ -35,6 +35,8 @@ import {
   Palette,
   AlertTriangle,
   AlertCircle,
+  FileText,
+  FileSpreadsheet,
   X,
 } from "lucide-react";
 
@@ -125,6 +127,7 @@ export default function Dashboard() {
   const [showTeamModal, setShowTeamModal] = useState(false);
   const [showRemoveModal, setShowRemoveModal] = useState(false);
   const [showPasswordResetModal, setShowPasswordResetModal] = useState(false);
+  const [showExportModal, setShowExportModal] = useState(false);
 
   const [showBrandingModal, setShowBrandingModal] = useState(false);
   const [brandAgencyName, setBrandAgencyName] = useState("");
@@ -518,10 +521,7 @@ export default function Dashboard() {
       setRemovalReason("");
       setMemberToRemove("");
       await loadProjects();
-      notify(
-        "ok",
-        "Developer removed and notified via email."
-      );
+      notify("ok", "Developer removed and notified via email.");
     } catch (err: any) {
       notify("err", err.message || "Could not remove member.");
     } finally {
@@ -656,36 +656,68 @@ export default function Dashboard() {
     setTimeout(() => setCopyStatusSuccess(false), 2000);
   };
 
-  const downloadReportSummary = () => {
+  const getFormattedReportRows = () => {
+    return reports.map((r, idx) => {
+      const s = r.scopeApproval?.signOff;
+      const sName = s
+        ? s.clientName || s.signerName || s.name || s.signedBy || "Not recorded"
+        : "";
+      const sEmail = s
+        ? s.clientEmail || s.signerEmail || s.email || "Not recorded"
+        : "";
+      const sDate = s?.signedAt ? new Date(s.signedAt).toLocaleString() : "";
+      const sToken = s ? s.auditToken || s.hash || "N/A" : "";
+
+      return {
+        index: idx + 1,
+        classification: r.classification || "Defect",
+        summary: r.summary || "",
+        status: r.status || "Open",
+        url: r.url || "N/A",
+        expected: r.expected || "N/A",
+        actual: r.actual || "N/A",
+        clientEmail: r.clientEmail || "Anonymous",
+        signOff: s
+          ? `Approved by ${sName} (${sEmail}) on ${sDate} (Hash: ${sToken})`
+          : "N/A",
+        screen: r.clientMeta
+          ? `${r.clientMeta.screenResolution} (${r.clientMeta.viewport})`
+          : "N/A",
+        screenshot: r.attachmentUrl || "N/A",
+      };
+    });
+  };
+
+  const openExportModal = () => {
     if (!activeProject || reports.length === 0) {
       notify("info", "No reports available to download yet.");
       return;
     }
+    setShowExportModal(true);
+  };
+
+  const exportAsMarkdown = () => {
+    if (!activeProject || reports.length === 0) return;
 
     let markdown = `# Acceptance & Feedback Report: ${activeProject.name}\n`;
     markdown += `Generated on: ${new Date().toLocaleString()}\n`;
     markdown += `Total Items Logged: ${reports.length}\n\n---\n\n`;
 
-    reports.forEach((r, idx) => {
-      markdown += `### ${idx + 1}. [${r.classification.toUpperCase()}] - ${r.summary}\n`;
+    getFormattedReportRows().forEach((r) => {
+      markdown += `### ${r.index}. [${r.classification.toUpperCase()}] - ${r.summary}\n`;
       markdown += `- **Status**: ${r.status}\n`;
-      markdown += `- **URL / Location**: ${r.url || "N/A"}\n`;
-      markdown += `- **Expected**: ${r.expected || "N/A"}\n`;
-      markdown += `- **Actual**: ${r.actual || "N/A"}\n`;
-      markdown += `- **Submitted By**: ${r.clientEmail || "Anonymous"}\n`;
-      if (r.scopeApproval?.signOff) {
-        const s = r.scopeApproval.signOff;
-        const sName = s.clientName || s.signerName || s.name || s.signedBy || "Not recorded";
-        const sEmail = s.clientEmail || s.signerEmail || s.email || "Not recorded";
-        const sToken = s.auditToken || s.hash || "N/A";
-        const sDate = s.signedAt ? new Date(s.signedAt).toLocaleString() : "Not recorded";
-        markdown += `- **Scope Sign-off**: Approved by ${sName} (${sEmail}) on ${sDate} (Audit Hash: ${sToken})\n`;
+      markdown += `- **URL / Location**: ${r.url}\n`;
+      markdown += `- **Expected**: ${r.expected}\n`;
+      markdown += `- **Actual**: ${r.actual}\n`;
+      markdown += `- **Submitted By**: ${r.clientEmail}\n`;
+      if (r.signOff !== "N/A") {
+        markdown += `- **Scope Sign-off**: ${r.signOff}\n`;
       }
-      if (r.clientMeta) {
-        markdown += `- **Client Specs**: Resolution: ${r.clientMeta.screenResolution}, Viewport: ${r.clientMeta.viewport}\n`;
+      if (r.screen !== "N/A") {
+        markdown += `- **Client Specs**: ${r.screen}\n`;
       }
-      if (r.attachmentUrl) {
-        markdown += `- **Screenshot Proof**: ${r.attachmentUrl}\n`;
+      if (r.screenshot !== "N/A") {
+        markdown += `- **Screenshot Proof**: ${r.screenshot}\n`;
       }
       markdown += `\n`;
     });
@@ -698,7 +730,147 @@ export default function Dashboard() {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    notify("ok", "Report summary downloaded.");
+    URL.revokeObjectURL(url);
+    setShowExportModal(false);
+    notify("ok", "Markdown (.md) report downloaded.");
+  };
+
+  const exportAsExcel = () => {
+    if (!activeProject || reports.length === 0) return;
+
+    const headers = [
+      "#",
+      "Type",
+      "Summary",
+      "Status",
+      "URL / Location",
+      "Expected",
+      "Actual",
+      "Submitted By",
+      "Scope Sign-off",
+      "Client Specs",
+      "Screenshot URL",
+    ];
+
+    const escapeCsv = (val: string | number) => {
+      const str = String(val ?? "").replace(/"/g, '""');
+      return `"${str}"`;
+    };
+
+    const rows = getFormattedReportRows().map((r) => [
+      r.index,
+      r.classification,
+      r.summary,
+      r.status,
+      r.url,
+      r.expected,
+      r.actual,
+      r.clientEmail,
+      r.signOff,
+      r.screen,
+      r.screenshot,
+    ]);
+
+    const csvContent =
+      "\uFEFF" +
+      [
+        headers.map(escapeCsv).join(","),
+        ...rows.map((row) => row.map(escapeCsv).join(",")),
+      ].join("\r\n");
+
+    const blob = new Blob([csvContent], {
+      type: "application/vnd.ms-excel;charset=utf-8;",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", `${activeProject.slug}-acceptance-report.xlsx`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    setShowExportModal(false);
+    notify("ok", "Spreadsheet (.xlsx) report downloaded.");
+  };
+
+  const exportAsPdf = () => {
+    if (!activeProject || reports.length === 0) return;
+
+    const escapeHtml = (val: string) =>
+      String(val ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+
+    const itemsHtml = getFormattedReportRows()
+      .map(
+        (r) => `
+        <div class="card">
+          <div class="card-head">
+            <span class="badge ${r.classification === "Scope Expansion" ? "scope" : "defect"}">
+              ${escapeHtml(r.classification)}
+            </span>
+            <span class="status">${escapeHtml(r.status)}</span>
+          </div>
+          <h3>${r.index}. ${escapeHtml(r.summary)}</h3>
+          <div class="meta"><strong>URL:</strong> ${escapeHtml(r.url)} &nbsp;|&nbsp; <strong>Submitted by:</strong> ${escapeHtml(r.clientEmail)}</div>
+          <div class="grid">
+            <div><strong>Expected:</strong><p>${escapeHtml(r.expected)}</p></div>
+            <div><strong>Actual:</strong><p>${escapeHtml(r.actual)}</p></div>
+          </div>
+          ${r.signOff !== "N/A" ? `<div class="signoff"><strong>Scope Sign-off:</strong> ${escapeHtml(r.signOff)}</div>` : ""}
+          ${r.screenshot !== "N/A" ? `<div class="meta"><strong>Screenshot:</strong> <a href="${escapeHtml(r.screenshot)}">${escapeHtml(r.screenshot)}</a></div>` : ""}
+        </div>
+      `
+      )
+      .join("");
+
+    const html = `
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <meta charset="utf-8" />
+          <title>${escapeHtml(activeProject.name)} — Acceptance Report</title>
+          <style>
+            body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #0f172a; margin: 32px; font-size: 12px; }
+            h1 { font-size: 20px; margin: 0 0 4px; }
+            .sub { color: #64748b; margin-bottom: 20px; font-size: 11px; }
+            .card { border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; margin-bottom: 12px; page-break-inside: avoid; }
+            .card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+            .badge { font-size: 10px; font-weight: 700; text-transform: uppercase; padding: 2px 8px; border-radius: 4px; }
+            .badge.defect { background: #f3e8ff; color: #6b21a8; }
+            .badge.scope { background: #dbeafe; color: #1d4ed8; }
+            .status { font-size: 10px; font-weight: 600; color: #334155; }
+            h3 { font-size: 13px; margin: 0 0 6px; }
+            .meta { font-size: 10px; color: #64748b; margin-bottom: 8px; }
+            .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: #f8fafc; padding: 8px; border-radius: 6px; }
+            .grid p { margin: 2px 0 0; white-space: pre-wrap; }
+            .signoff { margin-top: 8px; font-size: 10px; color: #065f46; background: #ecfdf5; padding: 6px 8px; border-radius: 4px; }
+            @media print { body { margin: 16px; } }
+          </style>
+        </head>
+        <body>
+          <h1>Acceptance &amp; Feedback Report: ${escapeHtml(activeProject.name)}</h1>
+          <div class="sub">Generated on ${escapeHtml(new Date().toLocaleString())} &nbsp;•&nbsp; Total Items: ${reports.length}</div>
+          ${itemsHtml}
+          <script>
+            window.onload = function() { window.print(); };
+          </script>
+        </body>
+      </html>
+    `;
+
+    const printWin = window.open("", "_blank", "width=900,height=700");
+    if (!printWin) {
+      notify("err", "Pop-up blocked. Please allow pop-ups to export PDF.");
+      return;
+    }
+    printWin.document.open();
+    printWin.document.write(html);
+    printWin.document.close();
+    setShowExportModal(false);
+    notify("ok", "PDF print view opened. Choose 'Save as PDF'.");
   };
 
   const updateStatus = async (reportId: string, status: string) => {
@@ -765,10 +937,7 @@ export default function Dashboard() {
 
       setShowScopeModal(false);
       await fetchReports();
-      notify(
-        "ok",
-        `Scope authorization quote emailed to ${scopeClientEmail}.`
-      );
+      notify("ok", `Scope authorization quote emailed to ${scopeClientEmail}.`);
     } catch (err: any) {
       notify("err", err.message || "Failed to dispatch scope authorization.");
     } finally {
@@ -1020,7 +1189,7 @@ export default function Dashboard() {
               </div>
 
               <button
-                onClick={downloadReportSummary}
+                onClick={openExportModal}
                 className="inline-flex items-center gap-1.5 text-xs bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 px-3 py-1.5 rounded-lg font-medium transition cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
@@ -1359,6 +1528,87 @@ export default function Dashboard() {
           )}
         </AnimatePresence>
       </div>
+
+      {/* Export Report Format Modal */}
+      {showExportModal && activeProject && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200"
+          >
+            <div className="flex items-start justify-between mb-1">
+              <div>
+                <h3 className="text-base font-bold text-slate-900">Export Report</h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Choose a format for <strong className="text-slate-800">{activeProject.name}</strong> ({reports.length} items)
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowExportModal(false)}
+                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg transition cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2.5 my-5">
+              <button
+                type="button"
+                onClick={exportAsPdf}
+                className="w-full flex items-center gap-3 p-3.5 rounded-xl border border-slate-200 hover:border-rose-300 hover:bg-rose-50/50 transition text-left cursor-pointer group"
+              >
+                <div className="w-10 h-10 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center shrink-0 group-hover:bg-rose-100 transition">
+                  <FileText className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="text-xs font-bold text-slate-900">PDF Document (.pdf)</p>
+                  <p className="text-[11px] text-slate-500">Clean client-ready report layout to save or print</p>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={exportAsExcel}
+                className="w-full flex items-center gap-3 p-3.5 rounded-xl border border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/50 transition text-left cursor-pointer group"
+              >
+                <div className="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 group-hover:bg-emerald-100 transition">
+                  <FileSpreadsheet className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="text-xs font-bold text-slate-900">Excel Spreadsheet (.xlsx)</p>
+                  <p className="text-[11px] text-slate-500">Structured table with status, scope, and sign-off columns</p>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={exportAsMarkdown}
+                className="w-full flex items-center gap-3 p-3.5 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/50 transition text-left cursor-pointer group"
+              >
+                <div className="w-10 h-10 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 group-hover:bg-indigo-100 transition">
+                  <Download className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="text-xs font-bold text-slate-900">Markdown (.md)</p>
+                  <p className="text-[11px] text-slate-500">Lightweight text summary for GitHub, Notion, or docs</p>
+                </div>
+              </button>
+            </div>
+
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setShowExportModal(false)}
+                className="text-xs font-semibold text-slate-600 hover:bg-slate-100 px-4 py-2 rounded-lg transition cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </motion.div>
+        </div>
+      )}
 
       {/* Developer Profile & EULA 10-Second Account Deletion Modal */}
       {showProfileModal && (
