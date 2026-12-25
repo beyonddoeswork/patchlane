@@ -6,6 +6,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useRouter } from "next/navigation";
 import { getAuth, deleteUser } from "firebase/auth";
 import { motion, AnimatePresence } from "framer-motion";
+import { jsPDF } from "jspdf";
 import { HoldToDeleteAccount } from "@/components/HoldToDeleteAccount";
 import { PlatformBanner } from "@/components/PlatformBanner";
 import { adminFetch } from "@/lib/adminFetch";
@@ -793,103 +794,302 @@ export default function Dashboard() {
     notify("ok", "Spreadsheet (.xlsx) report downloaded.");
   };
 
-  const exportAsPdf = () => {
+  const exportAsPdf = async () => {
     if (!activeProject || reports.length === 0) return;
 
-    const escapeHtml = (val: string) =>
-      String(val ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+    notify("info", "Generating PDF report with screenshots...");
+    setShowExportModal(false);
 
-    const itemsHtml = getFormattedReportRows()
-      .map(
-        (r) => `
-        <div class="card">
-          <div class="card-head">
-            <span class="badge ${r.classification === "Scope Expansion" ? "scope" : "defect"}">
-              ${escapeHtml(r.classification)}
-            </span>
-            <span class="status">${escapeHtml(r.status)}</span>
-          </div>
-          <h3>${r.index}. ${escapeHtml(r.summary)}</h3>
-          <div class="meta"><strong>URL:</strong> ${escapeHtml(r.url)} &nbsp;|&nbsp; <strong>Submitted by:</strong> ${escapeHtml(r.clientEmail)}</div>
-          <div class="grid">
-            <div><strong>Expected:</strong><p>${escapeHtml(r.expected)}</p></div>
-            <div><strong>Actual:</strong><p>${escapeHtml(r.actual)}</p></div>
-          </div>
-          ${r.signOff !== "N/A" ? `<div class="signoff"><strong>Scope Sign-off:</strong> ${escapeHtml(r.signOff)}</div>` : ""}
-          ${r.screenshot !== "N/A" ? `<div class="meta"><strong>Screenshot:</strong> <a href="${escapeHtml(r.screenshot)}">${escapeHtml(r.screenshot)}</a></div>` : ""}
-        </div>
-      `
-      )
-      .join("");
+    const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+    const margin = 14;
+    const contentWidth = pageWidth - margin * 2;
 
-    const html = `
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <meta charset="utf-8" />
-          <title>${escapeHtml(activeProject.name)} — Acceptance Report</title>
-          <style>
-            body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #0f172a; margin: 32px; font-size: 12px; }
-            h1 { font-size: 20px; margin: 0 0 4px; }
-            .sub { color: #64748b; margin-bottom: 20px; font-size: 11px; }
-            .card { border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; margin-bottom: 12px; page-break-inside: avoid; }
-            .card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-            .badge { font-size: 10px; font-weight: 700; text-transform: uppercase; padding: 2px 8px; border-radius: 4px; }
-            .badge.defect { background: #f3e8ff; color: #6b21a8; }
-            .badge.scope { background: #dbeafe; color: #1d4ed8; }
-            .status { font-size: 10px; font-weight: 600; color: #334155; }
-            h3 { font-size: 13px; margin: 0 0 6px; }
-            .meta { font-size: 10px; color: #64748b; margin-bottom: 8px; }
-            .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: #f8fafc; padding: 8px; border-radius: 6px; }
-            .grid p { margin: 2px 0 0; white-space: pre-wrap; }
-            .signoff { margin-top: 8px; font-size: 10px; color: #065f46; background: #ecfdf5; padding: 6px 8px; border-radius: 4px; }
-            @media print { body { margin: 16px; } }
-          </style>
-        </head>
-        <body>
-          <h1>Acceptance &amp; Feedback Report: ${escapeHtml(activeProject.name)}</h1>
-          <div class="sub">Generated on ${escapeHtml(new Date().toLocaleString())} &nbsp;•&nbsp; Total Items: ${reports.length}</div>
-          ${itemsHtml}
-        </body>
-      </html>
-    `;
+    const agencyName = activeProject.branding?.agencyName?.trim() || activeProject.name;
+    const brandTitle = `TrussQA x ${agencyName}`;
+    const accentHex = activeProject.branding?.accentColor || "#4f46e5";
 
-    const iframe = document.createElement("iframe");
-    iframe.style.position = "fixed";
-    iframe.style.right = "0";
-    iframe.style.bottom = "0";
-    iframe.style.width = "0";
-    iframe.style.height = "0";
-    iframe.style.border = "0";
-    document.body.appendChild(iframe);
+    const hexToRgb = (hex: string): [number, number, number] => {
+      const clean = hex.replace("#", "");
+      if (clean.length !== 6) return [79, 70, 229];
+      return [
+        parseInt(clean.slice(0, 2), 16),
+        parseInt(clean.slice(2, 4), 16),
+        parseInt(clean.slice(4, 6), 16),
+      ];
+    };
+    const [ar, ag, ab] = hexToRgb(accentHex);
 
-    const doc = iframe.contentWindow?.document;
-    if (!doc) {
-      document.body.removeChild(iframe);
-      notify("err", "Could not prepare PDF print view.");
-      return;
+    // Subtle diagonal "PATCHLANE" watermark in background
+    const drawWatermark = () => {
+      doc.saveGraphicsState();
+      doc.setTextColor(226, 232, 240);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(46);
+      doc.text("PATCHLANE", pageWidth / 2, pageHeight / 2, {
+        align: "center",
+        angle: 45,
+      });
+      doc.restoreGraphicsState();
+    };
+
+    // Load external image URL into a data URL for embedding
+    const loadImageAsDataUrl = async (
+      url: string
+    ): Promise<{ dataUrl: string; format: string } | null> => {
+      try {
+        const res = await fetch(url, { mode: "cors" });
+        if (!res.ok) return null;
+        const blob = await res.blob();
+        const format = blob.type.includes("png") ? "PNG" : "JPEG";
+        const dataUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(reader.result as string);
+          reader.onerror = reject;
+          reader.readAsDataURL(blob);
+        });
+        return { dataUrl, format };
+      } catch {
+        return null;
+      }
+    };
+
+    // Stats for top header
+    const openCount = reports.filter((r) => (r.status || "Open") === "Open").length;
+    const inProgressCount = reports.filter((r) => r.status === "In Progress").length;
+    const fixedCount = reports.filter((r) => r.status === "Fixed").length;
+    const scopeCount = reports.filter((r) => r.classification === "Scope Expansion").length;
+
+    drawWatermark();
+
+    // Top Header Banner
+    doc.setFillColor(ar, ag, ab);
+    doc.rect(0, 0, pageWidth, 28, "F");
+
+    doc.setTextColor(255, 255, 255);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(16);
+    doc.text(brandTitle, margin, 12);
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
+    doc.text(
+      `Acceptance & QA Report  |  Project: ${activeProject.name} (${activeProject.slug})`,
+      margin,
+      19
+    );
+    doc.text(`Generated: ${new Date().toLocaleString()}`, margin, 24);
+
+    let y = 36;
+
+    // Important Summary Box at Top
+    doc.setFillColor(248, 250, 252);
+    doc.setDrawColor(226, 232, 240);
+    doc.roundedRect(margin, y, contentWidth, 18, 2, 2, "FD");
+
+    const stats = [
+      { label: "Total Items", value: String(reports.length) },
+      { label: "Open", value: String(openCount) },
+      { label: "In Progress", value: String(inProgressCount) },
+      { label: "Fixed", value: String(fixedCount) },
+      { label: "Scope Expansions", value: String(scopeCount) },
+    ];
+    const colW = contentWidth / stats.length;
+    stats.forEach((s, i) => {
+      const x = margin + i * colW + 4;
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(12);
+      doc.setTextColor(15, 23, 42);
+      doc.text(s.value, x, y + 8);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(7.5);
+      doc.setTextColor(100, 116, 139);
+      doc.text(s.label, x, y + 13.5);
+    });
+
+    y += 26;
+
+    const ensureSpace = (neededHeight: number) => {
+      if (y + neededHeight > pageHeight - 16) {
+        doc.addPage();
+        drawWatermark();
+        y = 18;
+      }
+    };
+
+    // Detailed Reports Loop
+    for (let i = 0; i < reports.length; i++) {
+      const r = reports[i];
+      const isScope = r.classification === "Scope Expansion";
+      const s = r.scopeApproval?.signOff;
+
+      const expectedLines = doc.splitTextToSize(r.expected || "N/A", contentWidth - 10);
+      const actualLines = doc.splitTextToSize(r.actual || "N/A", contentWidth - 10);
+      const summaryLines = doc.splitTextToSize(
+        `${i + 1}. ${r.summary || "Untitled Report"}`,
+        contentWidth - 40
+      );
+
+      const estimatedTextHeight =
+        26 +
+        summaryLines.length * 5 +
+        expectedLines.length * 4 +
+        actualLines.length * 4 +
+        (s ? 12 : 0);
+
+      ensureSpace(estimatedTextHeight);
+
+      // Card header line
+      doc.setDrawColor(203, 213, 225);
+      doc.setLineWidth(0.3);
+      doc.line(margin, y, pageWidth - margin, y);
+      y += 5;
+
+      // Classification badge
+      if (isScope) {
+        doc.setFillColor(219, 234, 254);
+        doc.setTextColor(29, 78, 216);
+      } else {
+        doc.setFillColor(243, 232, 255);
+        doc.setTextColor(107, 33, 168);
+      }
+      doc.roundedRect(margin, y - 3.5, 34, 5.5, 1, 1, "F");
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(7);
+      doc.text(isScope ? "SCOPE EXPANSION" : "DEFECT (WARRANTY)", margin + 2, y);
+
+      // Status pill
+      doc.setTextColor(51, 65, 85);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(8);
+      doc.text(`Status: ${r.status || "Open"}`, pageWidth - margin, y, { align: "right" });
+      y += 6;
+
+      // Summary Title
+      doc.setTextColor(15, 23, 42);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(11);
+      doc.text(summaryLines, margin, y);
+      y += summaryLines.length * 5 + 1;
+
+      // Client Metadata
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8);
+      doc.setTextColor(100, 116, 139);
+      doc.text(
+        `URL / Page: ${r.url || "General"}   |   Submitted by: ${r.clientEmail || "Anonymous"}`,
+        margin,
+        y
+      );
+      y += 4.5;
+
+      if (r.clientMeta) {
+        doc.text(
+          `Device Screen: ${r.clientMeta.screenResolution || "N/A"} (${r.clientMeta.viewport || "N/A"})`,
+          margin,
+          y
+        );
+        y += 5;
+      }
+
+      // Expected Behavior
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(8.5);
+      doc.setTextColor(51, 65, 85);
+      doc.text("Expected (Client Note):", margin + 2, y);
+      y += 4;
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8.5);
+      doc.setTextColor(30, 41, 59);
+      doc.text(expectedLines, margin + 2, y);
+      y += expectedLines.length * 4 + 3;
+
+      // Actual Behavior
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(8.5);
+      doc.setTextColor(51, 65, 85);
+      doc.text("Actual (Client Note):", margin + 2, y);
+      y += 4;
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8.5);
+      doc.setTextColor(30, 41, 59);
+      doc.text(actualLines, margin + 2, y);
+      y += actualLines.length * 4 + 3;
+
+      // Scope Sign-off details if present
+      if (s) {
+        const sName = s.clientName || s.signerName || s.name || s.signedBy || "Recorded";
+        const sEmail = s.clientEmail || s.signerEmail || s.email || "";
+        const sDate = s.signedAt ? new Date(s.signedAt).toLocaleString() : "";
+        doc.setFillColor(236, 253, 245);
+        doc.roundedRect(margin, y - 2, contentWidth, 10, 1, 1, "F");
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(7.5);
+        doc.setTextColor(6, 95, 70);
+        doc.text(
+          `Scope Sign-Off: Approved by ${sName}${sEmail ? ` (${sEmail})` : ""}${sDate ? ` on ${sDate}` : ""}`,
+          margin + 2,
+          y + 2.5
+        );
+        if (s.auditToken || s.hash) {
+          doc.setFont("helvetica", "normal");
+          doc.setFontSize(6.5);
+          doc.text(`Audit Hash: ${s.auditToken || s.hash}`, margin + 2, y + 6.5);
+        }
+        y += 12;
+      }
+
+      // Embedded Screenshot (if attached by client)
+      if (r.attachmentUrl) {
+        ensureSpace(62);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(8.5);
+        doc.setTextColor(51, 65, 85);
+        doc.text("Attached Client Screenshot:", margin + 2, y);
+        y += 3;
+
+        const img = await loadImageAsDataUrl(r.attachmentUrl);
+        if (img) {
+          try {
+            doc.addImage(img.dataUrl, img.format, margin + 2, y, 85, 50, undefined, "FAST");
+            y += 53;
+          } catch {
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(7.5);
+            doc.setTextColor(79, 70, 229);
+            doc.textWithLink("View Screenshot Link", margin + 2, y + 3, {
+              url: r.attachmentUrl,
+            });
+            y += 7;
+          }
+        } else {
+          doc.setFont("helvetica", "normal");
+          doc.setFontSize(7.5);
+          doc.setTextColor(79, 70, 229);
+          doc.textWithLink(r.attachmentUrl, margin + 2, y + 3, { url: r.attachmentUrl });
+          y += 7;
+        }
+      }
+
+      y += 6;
     }
 
-    doc.open();
-    doc.write(html);
-    doc.close();
+    // Footer with page numbers on every page
+    const totalPages = doc.getNumberOfPages();
+    for (let p = 1; p <= totalPages; p++) {
+      doc.setPage(p);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(7.5);
+      doc.setTextColor(148, 163, 184);
+      doc.text(`Powered by Patchlane  •  ${brandTitle}`, margin, pageHeight - 8);
+      doc.text(`Page ${p} of ${totalPages}`, pageWidth - margin, pageHeight - 8, {
+        align: "right",
+      });
+    }
 
-    setShowExportModal(false);
-    notify("ok", "Opening PDF print view. Choose 'Save as PDF'.");
-
-    setTimeout(() => {
-      iframe.contentWindow?.focus();
-      iframe.contentWindow?.print();
-      setTimeout(() => {
-        if (document.body.contains(iframe)) {
-          document.body.removeChild(iframe);
-        }
-      }, 1000);
-    }, 250);
+    doc.save(`${activeProject.slug}-acceptance-report.pdf`);
+    notify("ok", "PDF downloaded directly.");
   };
 
   const updateStatus = async (reportId: string, status: string) => {
