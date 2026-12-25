@@ -17,9 +17,15 @@ export async function requireAdmin(req: Request): Promise<NextResponse | null> {
     }
 
     const decoded = await adminAuth.verifyIdToken(token);
-    const email = (decoded.email || "").toLowerCase().trim();
+    if (!decoded.email_verified) {
+      return NextResponse.json({ error: "Forbidden: Verified email required." }, { status: 403 });
+    }
 
-    const allowedAdmins = (process.env.NEXT_PUBLIC_SUPER_ADMIN_EMAILS || "")
+    const email = (decoded.email || "").toLowerCase().trim();
+    const rawAdmins =
+      process.env.SUPER_ADMIN_EMAILS || process.env.NEXT_PUBLIC_SUPER_ADMIN_EMAILS || "";
+
+    const allowedAdmins = rawAdmins
       .split(",")
       .map((e) => e.trim().toLowerCase())
       .filter(Boolean);

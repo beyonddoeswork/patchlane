@@ -3,11 +3,12 @@ import { connectToDatabase } from "@/lib/mongodb";
 import { adminAuth } from "@/lib/firebaseAdmin";
 import { requireAdmin } from "@/lib/adminAuth";
 import {
+  createMailTransporter,
+  escapeHtml,
   sendDeveloperInviteEmail,
   sendDeveloperRemovalEmail,
   sendPasswordResetNoticeEmail,
 } from "@/lib/mail";
-import nodemailer from "nodemailer";
 import crypto from "crypto";
 
 export const runtime = "nodejs";
@@ -20,30 +21,6 @@ function generateAccessCode() {
     code += chars[Math.floor(Math.random() * chars.length)];
   }
   return code;
-}
-
-function getTransporter() {
-  return nodemailer.createTransport({
-    host: process.env.SMTP_HOST || "smtp.gmail.com",
-    port: Number(process.env.SMTP_PORT) || 587,
-    secure: Number(process.env.SMTP_PORT) === 465,
-    auth: {
-      user: process.env.SMTP_USER,
-      pass: process.env.SMTP_PASSWORD || process.env.SMTP_PASS,
-    },
-    connectionTimeout: 8000,
-    greetingTimeout: 8000,
-    socketTimeout: 10000,
-  });
-}
-
-function escapeHtml(str: string) {
-  return str
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#039;");
 }
 
 async function sendSuspensionStatusEmail({
@@ -59,10 +36,9 @@ async function sendSuspensionStatusEmail({
   isSuspended: boolean;
   reason: string;
 }) {
-  const smtpPass = process.env.SMTP_PASSWORD || process.env.SMTP_PASS;
-  if (!process.env.SMTP_USER || !smtpPass) return;
+  const transporter = createMailTransporter({ optional: true });
+  if (!transporter) return;
 
-  const transporter = getTransporter();
   const fromAddress =
     process.env.SMTP_FROM || `"TrussQA Ops" <${process.env.SMTP_USER}>`;
 
@@ -513,7 +489,6 @@ export async function POST(req: Request) {
         }
       );
 
-      // Email the project owner
       if (targetProject.ownerEmail) {
         try {
           await sendSuspensionStatusEmail({

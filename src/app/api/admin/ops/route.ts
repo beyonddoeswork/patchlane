@@ -1,30 +1,10 @@
 import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
-import nodemailer from "nodemailer";
+import { requireAdmin } from "@/lib/adminAuth";
+import { createMailTransporter, escapeHtml } from "@/lib/mail";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-function getTransporter() { //gets the communication moduler
-  return nodemailer.createTransport({ // makes the communication
-    host: process.env.SMTP_HOST || "smtp.gmail.com", //featches the communication eamail from the SMTP_HOST
-    port: Number(process.env.SMTP_PORT) || 587, // get's the PORT it is required to send on
-    secure: Number(process.env.SMTP_PORT) === 465,
-    auth: {
-      user: process.env.SMTP_USER,
-      pass: process.env.SMTP_PASSWORD || process.env.SMTP_PASS,
-    },
-  });
-}
-
-function escapeHtml(str: string) {
-  return str
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#039;");
-}
 
 function buildAdminEmailHtml(subject: string, message: string, category: string) {
   const badgeColor =
@@ -55,7 +35,10 @@ function buildAdminEmailHtml(subject: string, message: string, category: string)
 }
 
 // GET: Live System Health & Diagnostics
-export async function GET() {
+export async function GET(req: Request) {
+  const authError = await requireAdmin(req);
+  if (authError) return authError;
+
   try {
     const start = Date.now();
     const { db } = await connectToDatabase();
@@ -105,19 +88,21 @@ export async function GET() {
 
 // POST: SMTP Test, Broadcast Email, or Individual Account Email
 export async function POST(req: Request) {
+  const authError = await requireAdmin(req);
+  if (authError) return authError;
+
   try {
     const body = await req.json();
     const { action, testEmail, mode, recipientEmail, subject, message, category } = body;
 
-    const smtpPass = process.env.SMTP_PASSWORD || process.env.SMTP_PASS;
-    if (!process.env.SMTP_USER || !smtpPass) {
+    const transporter = createMailTransporter({ optional: true });
+    if (!transporter) {
       return NextResponse.json(
         { error: "SMTP credentials (SMTP_USER / SMTP_PASSWORD) are not configured in .env" },
         { status: 500 }
       );
     }
 
-    const transporter = getTransporter();
     const fromAddress =
       process.env.SMTP_FROM || `"TrussQA Ops" <${process.env.SMTP_USER}>`;
 
@@ -178,7 +163,6 @@ export async function POST(req: Request) {
           return NextResponse.json({ error: "No agency or owner emails found." }, { status: 404 });
         }
 
-        // Send via BCC so agencies cannot see each other's emails
         await transporter.sendMail({
           from: fromAddress,
           to: process.env.SMTP_USER,

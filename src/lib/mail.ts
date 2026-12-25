@@ -6,26 +6,52 @@ export interface EmailBranding {
   accentColor?: string;
 }
 
-function getTransporter() {
+export function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
+export function createMailTransporter({ optional = false }: { optional?: boolean } = {}) {
   const user = process.env.SMTP_USER?.trim();
-  const pass = process.env.SMTP_PASSWORD?.trim();
+  const pass = (process.env.SMTP_PASSWORD || process.env.SMTP_PASS)?.trim();
 
   if (!user || !pass) {
+    if (optional) return null;
     throw new Error(
       `SMTP Credentials missing! user: ${user ? "present" : "undefined"}, pass: ${pass ? "present" : "undefined"}`
     );
   }
 
+  const host = process.env.SMTP_HOST?.trim();
+  const port = Number(process.env.SMTP_PORT || 465);
+
+  if (host) {
+    return nodemailer.createTransport({
+      host,
+      port,
+      secure: port === 465,
+      auth: { user, pass },
+      connectionTimeout: 8000,
+      greetingTimeout: 8000,
+      socketTimeout: 10000,
+    });
+  }
+
   return nodemailer.createTransport({
     service: "gmail",
-    auth: {
-      user,
-      pass,
-    },
+    auth: { user, pass },
     connectionTimeout: 8000,
     greetingTimeout: 8000,
     socketTimeout: 10000,
   });
+}
+
+function getTransporter() {
+  return createMailTransporter()!;
 }
 
 // Automatically resolve the current live URL
@@ -56,12 +82,12 @@ function renderBrandHeader(branding?: EmailBranding) {
       <div style="margin-bottom: 24px; display: flex; align-items: center; gap: 10px;">
         ${
           logoUrl
-            ? `<img src="${logoUrl}" alt="${agencyName || "Agency Logo"}" style="height: 28px; max-width: 140px; object-fit: contain; display: block; border-radius: 4px;" />`
+            ? `<img src="${logoUrl}" alt="${escapeHtml(agencyName || "Agency Logo")}" style="height: 28px; max-width: 140px; object-fit: contain; display: block; border-radius: 4px;" />`
             : ""
         }
         ${
           agencyName
-            ? `<span style="font-size: 20px; font-weight: 800; color: #0f172a; letter-spacing: -0.02em;">${agencyName}</span>`
+            ? `<span style="font-size: 20px; font-weight: 800; color: #0f172a; letter-spacing: -0.02em;">${escapeHtml(agencyName)}</span>`
             : ""
         }
       </div>
@@ -83,7 +109,7 @@ function getBrandMeta(branding?: EmailBranding, defaultFromName = "TrussQA") {
   const accent = branding?.accentColor || "#4f46e5";
   const fromName = agencyName ? `${agencyName} (via TrussQA)` : defaultFromName;
   const footerAttribution = agencyName
-    ? `Sent by TrussQA on behalf of <strong>${agencyName}</strong>.`
+    ? `Sent by TrussQA on behalf of <strong>${escapeHtml(agencyName)}</strong>.`
     : `Automated notification sent via TrussQA.`;
 
   return { agencyName, accent, fromName, footerAttribution };
@@ -122,12 +148,12 @@ export async function sendDeveloperInviteEmail({
       </div>
 
       <h2 style="font-size: 18px; font-weight: 700; color: #0f172a; margin-bottom: 12px;">
-        You've been added to ${projectName}
+        You've been added to ${escapeHtml(projectName)}
       </h2>
 
       <p style="font-size: 14px; color: #475569; line-height: 1.6; margin-bottom: 20px;">
-        An agency owner or manager has assigned you as a <strong>${role}</strong> for the project workspace: 
-        <code style="background-color: #f1f5f9; padding: 2px 6px; border-radius: 4px; color: #4f46e5; font-family: monospace;">/report/${projectSlug}</code>.
+        An agency owner or manager has assigned you as a <strong>${escapeHtml(role)}</strong> for the project workspace: 
+        <code style="background-color: #f1f5f9; padding: 2px 6px; border-radius: 4px; color: #4f46e5; font-family: monospace;">/report/${escapeHtml(projectSlug)}</code>.
       </p>
 
       ${
@@ -138,10 +164,10 @@ export async function sendDeveloperInviteEmail({
             Your Login Credentials
           </p>
           <div style="font-size: 13px; color: #1e293b; margin-bottom: 4px;">
-            <strong>Email:</strong> ${to}
+            <strong>Email:</strong> ${escapeHtml(to)}
           </div>
           <div style="font-size: 13px; color: #1e293b;">
-            <strong>Temporary Password:</strong> <code style="background-color: #e0e7ff; color: #3730a3; padding: 2px 6px; border-radius: 4px; font-weight: 600;">${temporaryPassword}</code>
+            <strong>Temporary Password:</strong> <code style="background-color: #e0e7ff; color: #3730a3; padding: 2px 6px; border-radius: 4px; font-weight: 600;">${escapeHtml(temporaryPassword)}</code>
           </div>
         </div>
         `
@@ -197,11 +223,11 @@ export async function sendDeveloperRemovalEmail({
       </div>
 
       <h2 style="font-size: 18px; font-weight: 700; color: #0f172a; margin-bottom: 12px;">
-        Workspace Access Update: ${projectName}
+        Workspace Access Update: ${escapeHtml(projectName)}
       </h2>
 
       <p style="font-size: 14px; color: #475569; line-height: 1.6; margin-bottom: 16px;">
-        Your developer access to the project <strong>${projectName}</strong> (<code>/report/${projectSlug}</code>) has been revoked by the project manager.
+        Your developer access to the project <strong>${escapeHtml(projectName)}</strong> (<code>/report/${escapeHtml(projectSlug)}</code>) has been revoked by the project manager.
       </p>
 
       <div style="background-color: #fff1f2; border: 1px solid #fecdd3; border-radius: 8px; padding: 16px; margin-bottom: 24px;">
@@ -209,7 +235,7 @@ export async function sendDeveloperRemovalEmail({
           Reason Specified
         </p>
         <p style="font-size: 13px; color: #881337; margin: 0; line-height: 1.5;">
-          ${reason || "Project assignment completed or reallocated."}
+          ${escapeHtml(reason || "Project assignment completed or reallocated.")}
         </p>
       </div>
 
@@ -256,7 +282,7 @@ export async function sendClientReportConfirmationEmail({
       </h2>
 
       <p style="font-size: 14px; color: #475569; line-height: 1.6; margin-bottom: 16px;">
-        Thank you for submitting your feedback for <strong>${projectName}</strong>. ${agencyName ? `The <strong>${agencyName}</strong> team` : "Our development team"} has received the item and is actively reviewing it.
+        Thank you for submitting your feedback for <strong>${escapeHtml(projectName)}</strong>. ${agencyName ? `The <strong>${escapeHtml(agencyName)}</strong> team` : "Our development team"} has received the item and is actively reviewing it.
       </p>
 
       <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 24px;">
@@ -264,9 +290,9 @@ export async function sendClientReportConfirmationEmail({
           Ticket Summary
         </p>
         <div style="font-size: 14px; font-weight: 600; color: #0f172a; margin-bottom: 4px;">
-          "${summary}"
+          "${escapeHtml(summary)}"
         </div>
-        ${url ? `<div style="font-size: 12px; color: #64748b;"><strong>Page URL:</strong> ${url}</div>` : ""}
+        ${url ? `<div style="font-size: 12px; color: #64748b;"><strong>Page URL:</strong> ${escapeHtml(url)}</div>` : ""}
       </div>
 
       <p style="font-size: 13px; color: #475569; line-height: 1.5; margin-bottom: 24px;">
@@ -320,7 +346,7 @@ export async function sendPasswordResetNoticeEmail({
       </h2>
 
       <p style="font-size: 14px; color: #475569; line-height: 1.6; margin-bottom: 20px;">
-        A password reset for your account (<strong>${to}</strong>) was processed by your <strong>${resetBy}</strong>.
+        A password reset for your account (<strong>${escapeHtml(to)}</strong>) was processed by your <strong>${escapeHtml(resetBy)}</strong>.
       </p>
 
       ${
@@ -331,10 +357,10 @@ export async function sendPasswordResetNoticeEmail({
             Your New Password
           </p>
           <div style="font-size: 13px; color: #1e293b; margin-bottom: 4px;">
-            <strong>Email:</strong> ${to}
+            <strong>Email:</strong> ${escapeHtml(to)}
           </div>
           <div style="font-size: 13px; color: #1e293b;">
-            <strong>Temporary Password:</strong> <code style="background-color: #e0e7ff; color: #3730a3; padding: 2px 6px; border-radius: 4px; font-weight: 600;">${newPassword}</code>
+            <strong>Temporary Password:</strong> <code style="background-color: #e0e7ff; color: #3730a3; padding: 2px 6px; border-radius: 4px; font-weight: 600;">${escapeHtml(newPassword)}</code>
           </div>
         </div>
         `
@@ -417,11 +443,11 @@ export async function sendScopeApprovalRequestEmail({
       </div>
 
       <h2 style="font-size: 18px; font-weight: 700; color: #0f172a; margin-bottom: 12px;">
-        Scope Expansion Quote: ${projectName}
+        Scope Expansion Quote: ${escapeHtml(projectName)}
       </h2>
 
       <p style="font-size: 14px; color: #475569; line-height: 1.6; margin-bottom: 20px;">
-        ${agencyName ? `The team at <strong>${agencyName}</strong>` : `The engineering team for <strong>${projectName}</strong>`} has reviewed your feedback item. Because this request represents new capabilities outside standard warranty coverage, work has been paused pending your digital authorization.
+        ${agencyName ? `The team at <strong>${escapeHtml(agencyName)}</strong>` : `The engineering team for <strong>${escapeHtml(projectName)}</strong>`} has reviewed your feedback item. Because this request represents new capabilities outside standard warranty coverage, work has been paused pending your digital authorization.
       </p>
 
       <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 18px; margin-bottom: 24px;">
@@ -429,7 +455,7 @@ export async function sendScopeApprovalRequestEmail({
           Requested Ticket
         </div>
         <div style="font-size: 14px; font-weight: 600; color: #0f172a; margin-bottom: 16px;">
-          "${ticketSummary}"
+          "${escapeHtml(ticketSummary)}"
         </div>
 
         <div style="display: flex; gap: 20px; border-top: 1px solid #e2e8f0; padding-top: 14px; margin-bottom: 14px;">
@@ -438,7 +464,7 @@ export async function sendScopeApprovalRequestEmail({
               Authorized Quote
             </div>
             <div style="font-size: 18px; font-weight: 800; color: ${accent};">
-              ${formattedPrice}
+              ${escapeHtml(String(formattedPrice))}
             </div>
           </div>
           ${
@@ -449,7 +475,7 @@ export async function sendScopeApprovalRequestEmail({
               Allocated Time
             </div>
             <div style="font-size: 18px; font-weight: 800; color: #0f172a;">
-              ${hours} hrs
+              ${escapeHtml(String(hours))} hrs
             </div>
           </div>
           `
@@ -461,7 +487,7 @@ export async function sendScopeApprovalRequestEmail({
           Scope Notes & Technical Summary
         </div>
         <div style="font-size: 13px; color: #334155; line-height: 1.5; margin: 0;">
-          ${developerNotes || "Out-of-warranty deliverable and scope expansion."}
+          ${escapeHtml(developerNotes || "Out-of-warranty deliverable and scope expansion.")}
         </div>
       </div>
 
@@ -531,27 +557,27 @@ export async function sendScopeApprovedConfirmationEmail({
       </div>
 
       <h2 style="font-size: 18px; font-weight: 700; color: #0f172a; margin-bottom: 12px;">
-        Change Order Sign-Off Receipt: ${projectName}
+        Change Order Sign-Off Receipt: ${escapeHtml(projectName)}
       </h2>
 
       <p style="font-size: 14px; color: #475569; line-height: 1.6; margin-bottom: 20px;">
-        Digital authorization has been recorded for the following out-of-warranty item. ${agencyName ? `<strong>${agencyName}</strong> has` : "The development team has"} been notified to proceed.
+        Digital authorization has been recorded for the following out-of-warranty item. ${agencyName ? `<strong>${escapeHtml(agencyName)}</strong> has` : "The development team has"} been notified to proceed.
       </p>
 
       <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 18px; margin-bottom: 24px;">
         <div style="font-size: 13px; font-weight: 600; color: #0f172a; margin-bottom: 12px;">
-          Item: "${ticketSummary}"
+          Item: "${escapeHtml(ticketSummary)}"
         </div>
         <div style="font-size: 15px; font-weight: 800; color: ${accent}; margin-bottom: 14px;">
-          Approved Cost: ${formattedPrice}
+          Approved Cost: ${escapeHtml(String(formattedPrice))}
         </div>
 
         <div style="border-top: 1px solid #e2e8f0; padding-top: 12px; font-size: 12px; color: #475569; line-height: 1.6;">
-          <div><strong>Authorized Signer:</strong> ${signerName}</div>
-          <div><strong>Signer Contact:</strong> ${signerEmail} | ${signerPhone}</div>
-          <div><strong>Signed Timestamp:</strong> ${signedAt}</div>
+          <div><strong>Authorized Signer:</strong> ${escapeHtml(signerName)}</div>
+          <div><strong>Signer Contact:</strong> ${escapeHtml(signerEmail)} | ${escapeHtml(signerPhone)}</div>
+          <div><strong>Signed Timestamp:</strong> ${escapeHtml(signedAt)}</div>
           <div style="margin-top: 8px; word-break: break-all; font-family: monospace; font-size: 10px; color: #64748b;">
-            <strong>Verification Audit Hash:</strong> ${auditToken}
+            <strong>Verification Audit Hash:</strong> ${escapeHtml(auditToken)}
           </div>
         </div>
       </div>

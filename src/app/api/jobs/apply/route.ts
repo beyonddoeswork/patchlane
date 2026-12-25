@@ -1,30 +1,12 @@
 import { NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
-import nodemailer from "nodemailer";
 import { connectToDatabase } from "@/lib/mongodb";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 import { requireAdmin } from "@/lib/adminAuth";
+import { createMailTransporter, escapeHtml } from "@/lib/mail";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-function getTransporter() {
-  if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASSWORD) {
-    return null;
-  }
-  return nodemailer.createTransport({
-    host: process.env.SMTP_HOST,
-    port: Number(process.env.SMTP_PORT || 465),
-    secure: Number(process.env.SMTP_PORT || 465) === 465,
-    auth: {
-      user: process.env.SMTP_USER,
-      pass: process.env.SMTP_PASSWORD,
-    },
-    connectionTimeout: 8000,
-    greetingTimeout: 8000,
-    socketTimeout: 10000,
-  });
-}
 
 function buildEmailContent(
   status: string,
@@ -32,12 +14,16 @@ function buildEmailContent(
   jobTitle: string,
   customNote?: string
 ) {
-  const firstName = fullName.trim().split(" ")[0] || fullName;
-  const noteHtml = customNote?.trim()
+  const safeFirstName = escapeHtml(fullName.trim().split(" ")[0] || fullName);
+  const safeJobTitle = escapeHtml(jobTitle);
+  const safeStatus = escapeHtml(status);
+  const safeNote = customNote?.trim() ? escapeHtml(customNote.trim()) : "";
+
+  const noteHtml = safeNote
     ? `
       <div style="margin: 24px 0; padding: 16px 18px; background-color: #f8fafc; border-left: 4px solid #4f46e5; border-radius: 6px;">
         <p style="margin: 0 0 6px 0; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #4f46e5;">Note from our Hiring Team</p>
-        <p style="margin: 0; font-size: 14px; line-height: 1.6; color: #334155; white-space: pre-line;">${customNote.trim()}</p>
+        <p style="margin: 0; font-size: 14px; line-height: 1.6; color: #334155; white-space: pre-line;">${safeNote}</p>
       </div>
     `
     : "";
@@ -53,8 +39,8 @@ function buildEmailContent(
       badgeColor: "#3730a3",
       heading: "Thanks for applying to TrussQA!",
       paragraphs: [
-        `Hi ${firstName},`,
-        `We've received your application for the <strong>${jobTitle}</strong> role at TrussQA. Thanks for taking the time to share your profile and work with us.`,
+        `Hi ${safeFirstName},`,
+        `We've received your application for the <strong>${safeJobTitle}</strong> role at TrussQA. Thanks for taking the time to share your profile and work with us.`,
         `Our team reviews every application personally. If your experience is a strong fit for what we need right now, we'll reach out with next steps within a few days.`,
         `In the meantime, feel free to explore what we're building at TrussQA. We appreciate your interest!`,
       ],
@@ -66,8 +52,8 @@ function buildEmailContent(
       badgeColor: "#3730a3",
       heading: "Your application is in review",
       paragraphs: [
-        `Hi ${firstName},`,
-        `Thanks for applying for the <strong>${jobTitle}</strong> role at TrussQA. Our team has received your profile and is currently going through your experience and work.`,
+        `Hi ${safeFirstName},`,
+        `Thanks for applying for the <strong>${safeJobTitle}</strong> role at TrussQA. Our team has received your profile and is currently going through your experience and work.`,
         `We keep our hiring process focused and transparent—if your background aligns with what we need right now, we'll reach out with next steps within a few days.`,
       ],
     },
@@ -78,10 +64,10 @@ function buildEmailContent(
       badgeColor: "#92400e",
       heading: "We'd love to talk to you!",
       paragraphs: [
-        `Hi ${firstName},`,
-        `Great news—after reviewing your application for the <strong>${jobTitle}</strong> position, we were really impressed by your profile and would love to move you forward to the interview round.`,
+        `Hi ${safeFirstName},`,
+        `Great news—after reviewing your application for the <strong>${safeJobTitle}</strong> position, we were really impressed by your profile and would love to move you forward to the interview round.`,
         `This will be a relaxed, practical conversation to get to know your work better, walk through how we build at TrussQA, and answer any questions you have about the role.`,
-        customNote?.trim()
+        safeNote
           ? `Here are the details to get started:`
           : `Reply directly to this email with a couple of time slots that work well for you over the next few days, and we'll send over a calendar invite.`,
       ],
@@ -93,8 +79,8 @@ function buildEmailContent(
       badgeColor: "#065f46",
       heading: "Congratulations, you're in!",
       paragraphs: [
-        `Hi ${firstName},`,
-        `We're thrilled to let you know that we'd love to welcome you to the TrussQA team as our next <strong>${jobTitle}</strong>!`,
+        `Hi ${safeFirstName},`,
+        `We're thrilled to let you know that we'd love to welcome you to the TrussQA team as our next <strong>${safeJobTitle}</strong>!`,
         `We really enjoyed our conversations with you and are genuinely excited about what we'll build together. We'll follow up shortly with your formal offer letter, onboarding checklist, and start-date details.`,
         `Feel free to reply to this email if you have any questions in the meantime. Welcome aboard!`,
       ],
@@ -106,8 +92,8 @@ function buildEmailContent(
       badgeColor: "#475569",
       heading: "Thank you for applying to TrussQA",
       paragraphs: [
-        `Hi ${firstName},`,
-        `Thank you so much for taking the time to apply for the <strong>${jobTitle}</strong> role and for your interest in what we're building at TrussQA.`,
+        `Hi ${safeFirstName},`,
+        `Thank you so much for taking the time to apply for the <strong>${safeJobTitle}</strong> role and for your interest in what we're building at TrussQA.`,
         `We had a strong pool of applicants for this opening, and after carefully reviewing your profile, we've decided not to move forward with your application at this time.`,
         `This isn't a reflection of your potential—we're a small team hiring for very specific needs right now. We'll keep your resume on file for future openings, and we genuinely wish you the very best with your job search and upcoming projects.`,
       ],
@@ -119,10 +105,10 @@ function buildEmailContent(
     badge: "Status Update",
     badgeBg: "#e0e7ff",
     badgeColor: "#3730a3",
-    heading: `Update on your ${jobTitle} application`,
+    heading: `Update on your ${safeJobTitle} application`,
     paragraphs: [
-      `Hi ${firstName},`,
-      `Your application status for <strong>${jobTitle}</strong> at TrussQA has been updated to <strong>${status}</strong>.`,
+      `Hi ${safeFirstName},`,
+      `Your application status for <strong>${safeJobTitle}</strong> at TrussQA has been updated to <strong>${safeStatus}</strong>.`,
     ],
   };
 
@@ -176,7 +162,7 @@ function buildEmailContent(
                     TrussQA · Client QA &amp; Scope Sign-Off Portal
                   </p>
                   <p style="margin: 6px 0 0 0; font-size: 11px; color: #94a3b8;">
-                    You're receiving this email because you applied for the ${jobTitle} position at TrussQA.
+                    You're receiving this email because you applied for the ${safeJobTitle} position at TrussQA.
                   </p>
                 </td>
               </tr>
@@ -188,8 +174,15 @@ function buildEmailContent(
   </html>
   `;
 
+  const plainFirstName = fullName.trim().split(" ")[0] || fullName;
   const plainText = [
-    ...tpl.paragraphs.map((p) => p.replace(/<\/?strong>/g, "")),
+    ...tpl.paragraphs.map((p) =>
+      p
+        .replace(/<\/?strong>/g, "")
+        .replace(safeFirstName, plainFirstName)
+        .replace(safeJobTitle, jobTitle)
+        .replace(safeStatus, status)
+    ),
     customNote?.trim() ? `\nNote from our Hiring Team:\n${customNote.trim()}` : "",
     `\nBest regards,\nTrussQA Hiring Team`,
   ]
@@ -310,7 +303,7 @@ export async function POST(req: Request) {
     const result = await db.collection("job_applications").insertOne(record);
 
     // Send automatic confirmation email to applicant
-    const transporter = getTransporter();
+    const transporter = createMailTransporter({ optional: true });
     if (transporter) {
       try {
         const { subject, html, text } = buildEmailContent(
@@ -375,7 +368,7 @@ export async function PATCH(req: Request) {
 
     let emailSent = false;
     if (sendEmail) {
-      const transporter = getTransporter();
+      const transporter = createMailTransporter({ optional: true });
       if (transporter) {
         const { subject, html, text } = buildEmailContent(
           status,
