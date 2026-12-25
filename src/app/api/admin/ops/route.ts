@@ -5,10 +5,10 @@ import nodemailer from "nodemailer";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-function getTransporter() {
-  return nodemailer.createTransport({
-    host: process.env.SMTP_HOST || "smtp.gmail.com",
-    port: Number(process.env.SMTP_PORT) || 587,
+function getTransporter() { //gets the communication moduler
+  return nodemailer.createTransport({ // makes the communication
+    host: process.env.SMTP_HOST || "smtp.gmail.com", //featches the communication eamail from the SMTP_HOST
+    port: Number(process.env.SMTP_PORT) || 587, // get's the PORT it is required to send on
     secure: Number(process.env.SMTP_PORT) === 465,
     auth: {
       user: process.env.SMTP_USER,

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
 import nodemailer from "nodemailer";
 import { connectToDatabase } from "@/lib/mongodb";
+import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -219,6 +220,25 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
+    const ip = getClientIp(req);
+    const rate = await checkRateLimit({
+      key: `job_apply:${ip}`,
+      limit: 5,
+      windowMs: 60 * 60 * 1000, // 5 applications per hour
+    });
+
+    if (!rate.allowed) {
+      return NextResponse.json(
+        {
+          error: `Too many applications submitted from this IP. Please try again later.`,
+        },
+        {
+          status: 429,
+          headers: { "Retry-After": String(rate.retryAfterSeconds) },
+        }
+      );
+    }
+
     const body = await req.json();
     const {
       jobId,

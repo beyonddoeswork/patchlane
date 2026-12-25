@@ -1,15 +1,35 @@
 import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
-import { 
-  sendClientReportConfirmationEmail, 
-  sendScopeApprovalRequestEmail 
+import {
+  sendClientReportConfirmationEmail,
+  sendScopeApprovalRequestEmail,
 } from "@/lib/mail";
 import { ObjectId } from "mongodb";
+import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
   try {
+    const ip = getClientIp(req);
+    const rate = await checkRateLimit({
+      key: `reports:${ip}`,
+      limit: 15,
+      windowMs: 15 * 60 * 1000, // 15 reports per 15 minutes
+    });
+
+    if (!rate.allowed) {
+      return NextResponse.json(
+        {
+          error: `Too many reports submitted. Please wait ${rate.retryAfterSeconds} seconds and try again.`,
+        },
+        {
+          status: 429,
+          headers: { "Retry-After": String(rate.retryAfterSeconds) },
+        }
+      );
+    }
+
     const body = await req.json();
     const { projectId, accessCode, summary, expected, actual, url, clientEmail, clientMeta, attachmentUrl } = body;
 
@@ -120,16 +140,16 @@ export async function GET(req: Request) {
 export async function PATCH(req: Request) {
   try {
     const body = await req.json();
-    const { 
-      reportId, 
-      status, 
-      classification, 
-      requestApproval, 
-      amount, 
-      currency, 
-      hours, 
-      developerNotes, 
-      clientEmail 
+    const {
+      reportId,
+      status,
+      classification,
+      requestApproval,
+      amount,
+      currency,
+      hours,
+      developerNotes,
+      clientEmail,
     } = body;
 
     const { db } = await connectToDatabase();

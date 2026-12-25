@@ -1,9 +1,29 @@
 import { NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
 import { connectToDatabase } from "@/lib/mongodb";
+import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 
 export async function POST(req: Request) {
   try {
+    const ip = getClientIp(req);
+    const rate = await checkRateLimit({
+      key: `contact:${ip}`,
+      limit: 5,
+      windowMs: 15 * 60 * 1000, // 5 requests per 15 minutes
+    });
+
+    if (!rate.allowed) {
+      return NextResponse.json(
+        {
+          error: `Too many messages sent. Please try again in ${rate.retryAfterSeconds} seconds.`,
+        },
+        {
+          status: 429,
+          headers: { "Retry-After": String(rate.retryAfterSeconds) },
+        }
+      );
+    }
+
     const body = await req.json();
 
     const name = (body.name || "").trim();
