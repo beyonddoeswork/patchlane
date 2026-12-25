@@ -73,14 +73,24 @@ export async function POST(req: Request) {
   }
 }
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
+    const { searchParams } = new URL(req.url);
+    const page = Math.max(1, Number(searchParams.get("page")) || 1);
+    const limit = Math.min(50, Math.max(1, Number(searchParams.get("limit")) || 20));
+    const filter = searchParams.get("filter") === "unread" ? "unread" : "all";
+    const skip = (page - 1) * limit;
+
     const { db } = await connectToDatabase();
-    const messages = await db
-      .collection("contact_messages")
-      .find({})
-      .sort({ createdAt: -1 })
-      .toArray();
+    const collection = db.collection("contact_messages");
+    const query = filter === "unread" ? { status: "unread" } : {};
+
+    const [messages, total, totalAll, totalUnread] = await Promise.all([
+      collection.find(query).sort({ createdAt: -1 }).skip(skip).limit(limit).toArray(),
+      collection.countDocuments(query),
+      collection.countDocuments({}),
+      collection.countDocuments({ status: "unread" }),
+    ]);
 
     const formatted = messages.map((m) => ({
       id: m._id.toString(),
@@ -92,7 +102,19 @@ export async function GET() {
       createdAt: m.createdAt,
     }));
 
-    return NextResponse.json({ messages: formatted });
+    return NextResponse.json({
+      messages: formatted,
+      counts: {
+        all: totalAll,
+        unread: totalUnread,
+      },
+      pagination: {
+        total,
+        page,
+        limit,
+        totalPages: Math.max(1, Math.ceil(total / limit)),
+      },
+    });
   } catch (error: any) {
     console.error("Failed to fetch contact messages:", error);
     return NextResponse.json(

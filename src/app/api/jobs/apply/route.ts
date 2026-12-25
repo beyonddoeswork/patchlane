@@ -195,20 +195,32 @@ function buildEmailContent(
   return { subject: tpl.subject, html, text: plainText };
 }
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
+    const { searchParams } = new URL(req.url);
+    const page = Math.max(1, Number(searchParams.get("page")) || 1);
+    const limit = Math.min(50, Math.max(1, Number(searchParams.get("limit")) || 20));
+    const skip = (page - 1) * limit;
+
     const { db } = await connectToDatabase();
-    const applications = await db
-      .collection("job_applications")
-      .find({})
-      .sort({ createdAt: -1 })
-      .toArray();
+    const collection = db.collection("job_applications");
+
+    const [applications, total] = await Promise.all([
+      collection.find({}).sort({ createdAt: -1 }).skip(skip).limit(limit).toArray(),
+      collection.countDocuments({}),
+    ]);
 
     return NextResponse.json({
       applications: applications.map((a) => ({
         ...a,
         _id: a._id.toString(),
       })),
+      pagination: {
+        total,
+        page,
+        limit,
+        totalPages: Math.max(1, Math.ceil(total / limit)),
+      },
     });
   } catch (error: any) {
     return NextResponse.json(
