@@ -8,6 +8,7 @@ import { getAuth, deleteUser } from "firebase/auth";
 import { motion, AnimatePresence } from "framer-motion";
 import { HoldToDeleteAccount } from "@/components/HoldToDeleteAccount";
 import { PlatformBanner } from "@/components/PlatformBanner";
+import { adminFetch } from "@/lib/adminFetch";
 import {
   LogOut,
   ExternalLink,
@@ -33,6 +34,7 @@ import {
   CheckCircle2,
   Palette,
   AlertTriangle,
+  AlertCircle,
   X,
 } from "lucide-react";
 
@@ -68,6 +70,14 @@ interface ChatMessage {
   text: string;
   createdAt: string;
 }
+
+type ConfirmModalState = {
+  title: string;
+  description: string;
+  confirmLabel?: string;
+  tone?: "danger" | "warning" | "primary";
+  onConfirm: () => Promise<void> | void;
+};
 
 const getStatusStyles = (status: string) => {
   switch (status) {
@@ -156,6 +166,18 @@ export default function Dashboard() {
   const [isRegeneratingCode, setIsRegeneratingCode] = useState(false);
   const [copyStatusSuccess, setCopyStatusSuccess] = useState(false);
 
+  // In-app toast & confirmation modal state
+  const [toast, setToast] = useState<{ type: "ok" | "err" | "info"; text: string } | null>(null);
+  const [confirmModal, setConfirmModal] = useState<ConfirmModalState | null>(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
+
+  const notify = (type: "ok" | "err" | "info", text: string) => {
+    setToast({ type, text });
+    window.setTimeout(() => {
+      setToast((curr) => (curr?.text === text ? null : curr));
+    }, 5500);
+  };
+
   const superAdminList = (process.env.NEXT_PUBLIC_SUPER_ADMIN_EMAILS || "")
     .split(",")
     .map((e) => e.trim().toLowerCase());
@@ -226,8 +248,9 @@ export default function Dashboard() {
       });
       if (!res.ok) throw new Error("Could not update profile");
       setShowProfileModal(false);
+      notify("ok", "Profile updated.");
     } catch (err: any) {
-      alert(err.message || "Failed to update profile");
+      notify("err", err.message || "Failed to update profile.");
     } finally {
       setIsSavingProfile(false);
     }
@@ -268,8 +291,9 @@ export default function Dashboard() {
         prev.map((p) => (p.slug === activeProject.slug ? { ...p, branding: data.branding } : p))
       );
       setShowBrandingModal(false);
+      notify("ok", "Agency branding saved.");
     } catch (err: any) {
-      alert(err.message || "Could not save branding");
+      notify("err", err.message || "Could not save branding.");
     } finally {
       setIsSavingBranding(false);
     }
@@ -330,9 +354,10 @@ export default function Dashboard() {
   const fetchMessages = useCallback(async () => {
     if (!activeProject?.slug) return;
     try {
-      const res = await fetch(`/api/projects/messages?projectSlug=${encodeURIComponent(activeProject.slug)}`, {
-        cache: "no-store",
-      });
+      const res = await fetch(
+        `/api/projects/messages?projectSlug=${encodeURIComponent(activeProject.slug)}`,
+        { cache: "no-store" }
+      );
       const data = await res.json();
       if (data.messages) {
         setMessages(data.messages);
@@ -417,8 +442,9 @@ export default function Dashboard() {
       setSlugAvailable(null);
       await loadProjects();
       setActiveProject(data.project);
+      notify("ok", `Project "${data.project?.name || newProjectName}" created.`);
     } catch (err: any) {
-      alert(err.message || "Could not create project");
+      notify("err", err.message || "Could not create project.");
     } finally {
       setIsCreating(false);
     }
@@ -430,7 +456,7 @@ export default function Dashboard() {
 
     setIsInviting(true);
     try {
-      const res = await fetch("/api/admin/companies", {
+      const res = await adminFetch("/api/admin/companies", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -455,14 +481,15 @@ export default function Dashboard() {
       await loadProjects();
 
       if (data.userProvisioned && data.temporaryPassword) {
-        alert(
-          `Success: Invitation sent to ${invitedEmail}!\n\nA temporary password was generated:\n${data.temporaryPassword}\n\nLogin credentials have been emailed to the developer.`
+        notify(
+          "ok",
+          `Invited ${invitedEmail}. Temp password: ${data.temporaryPassword} (emailed to developer).`
         );
       } else {
-        alert(`Success: ${invitedEmail} has been added to ${activeProject.name}!`);
+        notify("ok", `${invitedEmail} has been added to ${activeProject.name}.`);
       }
     } catch (err: any) {
-      alert(err.message || "Could not assign developer");
+      notify("err", err.message || "Could not assign developer.");
     } finally {
       setIsInviting(false);
     }
@@ -474,7 +501,7 @@ export default function Dashboard() {
 
     setIsRemoving(true);
     try {
-      const res = await fetch("/api/admin/companies", {
+      const res = await adminFetch("/api/admin/companies", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -491,9 +518,12 @@ export default function Dashboard() {
       setRemovalReason("");
       setMemberToRemove("");
       await loadProjects();
-      alert(`Developer removed. Credentials cleaned up if no other projects remain, and notification email sent.`);
+      notify(
+        "ok",
+        "Developer removed and notified via email."
+      );
     } catch (err: any) {
-      alert(err.message || "Could not remove member");
+      notify("err", err.message || "Could not remove member.");
     } finally {
       setIsRemoving(false);
     }
@@ -505,7 +535,7 @@ export default function Dashboard() {
 
     setIsResettingPassword(true);
     try {
-      const res = await fetch("/api/admin/companies", {
+      const res = await adminFetch("/api/admin/companies", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -521,36 +551,47 @@ export default function Dashboard() {
 
       setShowPasswordResetModal(false);
       setCustomNewPassword("");
-      alert(
-        `Password reset for ${targetMemberEmail}!\nNew Password: ${data.newPassword}\n\nAn email with the updated credentials has been dispatched to the user.`
+      notify(
+        "ok",
+        `Password reset for ${targetMemberEmail}. New password: ${data.newPassword}`
       );
     } catch (err: any) {
-      alert(err.message || "Failed to reset password.");
+      notify("err", err.message || "Failed to reset password.");
     } finally {
       setIsResettingPassword(false);
     }
   };
 
-  const handleDeleteProject = async () => {
+  const handleDeleteProject = () => {
     if (!activeProject || !user?.email) return;
-    const confirmDelete = window.confirm(
-      `Are you sure you want to delete "${activeProject.name}"? All associated tickets, messages, and the URL slug will be permanently deleted and freed.`
-    );
-    if (!confirmDelete) return;
+    const projectToDelete = activeProject;
+    const ownerEmail = user.email;
 
-    try {
-      const res = await fetch(
-        `/api/projects?slug=${encodeURIComponent(activeProject.slug)}&ownerEmail=${encodeURIComponent(user.email)}`,
-        { method: "DELETE" }
-      );
-      if (!res.ok) throw new Error("Failed to delete project");
+    setConfirmModal({
+      title: `Delete "${projectToDelete.name}"?`,
+      description:
+        "All associated tickets, messages, and the URL slug will be permanently deleted and freed.",
+      confirmLabel: "Delete Project",
+      tone: "danger",
+      onConfirm: async () => {
+        try {
+          const res = await fetch(
+            `/api/projects?slug=${encodeURIComponent(
+              projectToDelete.slug
+            )}&ownerEmail=${encodeURIComponent(ownerEmail)}`,
+            { method: "DELETE" }
+          );
+          if (!res.ok) throw new Error("Failed to delete project");
 
-      const remaining = projects.filter((p) => p.slug !== activeProject.slug);
-      setProjects(remaining);
-      setActiveProject(remaining.length > 0 ? remaining[0] : null);
-    } catch (err: any) {
-      alert(err.message || "Failed to delete project");
-    }
+          const remaining = projects.filter((p) => p.slug !== projectToDelete.slug);
+          setProjects(remaining);
+          setActiveProject(remaining.length > 0 ? remaining[0] : null);
+          notify("ok", `Project "${projectToDelete.name}" deleted.`);
+        } catch (err: any) {
+          notify("err", err.message || "Failed to delete project.");
+        }
+      },
+    });
   };
 
   const copyInviteWithCode = () => {
@@ -563,36 +604,48 @@ export default function Dashboard() {
     setTimeout(() => setCopyInviteSuccess(false), 2500);
   };
 
-  const handleRegenerateCode = async () => {
+  const handleRegenerateCode = () => {
     if (!activeProject || !user?.email) return;
-    const confirmRegen = window.confirm(
-      "Regenerate the client access code? The old code will stop working immediately."
-    );
-    if (!confirmRegen) return;
+    const slug = activeProject.slug;
+    const ownerEmail = user.email;
 
-    setIsRegeneratingCode(true);
-    try {
-      const res = await fetch("/api/projects", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          slug: activeProject.slug,
-          ownerEmail: user.email,
-          action: "regenerate_code",
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to regenerate code");
+    setConfirmModal({
+      title: "Regenerate access code?",
+      description:
+        "The old client access code will stop working immediately. Anyone using it will need the new code.",
+      confirmLabel: "Regenerate Code",
+      tone: "warning",
+      onConfirm: async () => {
+        setIsRegeneratingCode(true);
+        try {
+          const res = await fetch("/api/projects", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              slug,
+              ownerEmail,
+              action: "regenerate_code",
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || "Failed to regenerate code");
 
-      setActiveProject((prev) => (prev ? { ...prev, accessCode: data.accessCode } : null));
-      setProjects((prev) =>
-        prev.map((p) => (p.slug === activeProject.slug ? { ...p, accessCode: data.accessCode } : p))
-      );
-    } catch (err: any) {
-      alert(err.message || "Could not regenerate code");
-    } finally {
-      setIsRegeneratingCode(false);
-    }
+          setActiveProject((prev) =>
+            prev ? { ...prev, accessCode: data.accessCode } : null
+          );
+          setProjects((prev) =>
+            prev.map((p) =>
+              p.slug === slug ? { ...p, accessCode: data.accessCode } : p
+            )
+          );
+          notify("ok", `New access code: ${data.accessCode}`);
+        } catch (err: any) {
+          notify("err", err.message || "Could not regenerate code.");
+        } finally {
+          setIsRegeneratingCode(false);
+        }
+      },
+    });
   };
 
   const copyStatusLink = () => {
@@ -605,7 +658,7 @@ export default function Dashboard() {
 
   const downloadReportSummary = () => {
     if (!activeProject || reports.length === 0) {
-      alert("No reports available to download.");
+      notify("info", "No reports available to download yet.");
       return;
     }
 
@@ -645,6 +698,7 @@ export default function Dashboard() {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    notify("ok", "Report summary downloaded.");
   };
 
   const updateStatus = async (reportId: string, status: string) => {
@@ -669,7 +723,11 @@ export default function Dashboard() {
       setReports((prev) =>
         prev.map((r) =>
           r.id === report.id
-            ? { ...r, classification: "Defect", scopeApproval: { isBillable: false, approvalStatus: "none" } }
+            ? {
+                ...r,
+                classification: "Defect",
+                scopeApproval: { isBillable: false, approvalStatus: "none" },
+              }
             : r
         )
       );
@@ -707,9 +765,12 @@ export default function Dashboard() {
 
       setShowScopeModal(false);
       await fetchReports();
-      alert(`Scope authorization quote emailed to ${scopeClientEmail}! Client can now digitally sign it.`);
+      notify(
+        "ok",
+        `Scope authorization quote emailed to ${scopeClientEmail}.`
+      );
     } catch (err: any) {
-      alert(err.message || "Failed to dispatch scope authorization");
+      notify("err", err.message || "Failed to dispatch scope authorization.");
     } finally {
       setIsDispatchingScope(false);
     }
@@ -728,6 +789,37 @@ export default function Dashboard() {
 
   return (
     <div className="min-h-screen bg-slate-100 flex flex-col relative overflow-x-hidden">
+      {/* In-app Toast Notification */}
+      {toast && (
+        <div className="fixed top-4 right-4 z-[70] max-w-sm">
+          <div
+            className={`flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-lg text-xs font-semibold ${
+              toast.type === "ok"
+                ? "bg-white border-emerald-200 text-emerald-700"
+                : toast.type === "err"
+                ? "bg-white border-rose-200 text-rose-600"
+                : "bg-white border-indigo-200 text-indigo-700"
+            }`}
+          >
+            {toast.type === "ok" ? (
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+            ) : toast.type === "err" ? (
+              <AlertCircle className="w-4 h-4 shrink-0" />
+            ) : (
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+            )}
+            <span className="break-words">{toast.text}</span>
+            <button
+              type="button"
+              onClick={() => setToast(null)}
+              className="ml-2 text-slate-400 hover:text-slate-700 cursor-pointer shrink-0"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
+
       <PlatformBanner />
       <header className="bg-white border-b border-slate-200 px-6 py-3.5 flex items-center justify-between sticky top-0 z-30">
         <div className="flex items-center gap-4">
@@ -746,7 +838,9 @@ export default function Dashboard() {
             </div>
             <div>
               <div className="flex items-center gap-1.5">
-                <span className="text-xs font-bold text-slate-900">{displayName || user.email?.split("@")[0]}</span>
+                <span className="text-xs font-bold text-slate-900">
+                  {displayName || user.email?.split("@")[0]}
+                </span>
                 {activeProject?.currentUserRole && (
                   <span className="text-[9px] uppercase font-bold bg-slate-100 text-slate-700 border border-slate-200 px-1.5 py-0.2 rounded">
                     {activeProject.currentUserRole}
@@ -796,7 +890,9 @@ export default function Dashboard() {
       <div className="bg-white border-b border-slate-200 px-6 py-3 shadow-xs">
         <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Project:</span>
+            <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+              Project:
+            </span>
             {projects.length > 0 ? (
               <select
                 value={activeProject?.slug || ""}
@@ -960,8 +1056,8 @@ export default function Dashboard() {
                   <p className="text-xs text-rose-700 leading-relaxed">
                     {activeProject.suspensionReason
                       ? `Reason: ${activeProject.suspensionReason}`
-                      : "Access to this workspace's client portal is temporarily paused."}
-                    {" "}Please contact TrussQA to resolve this and restore access.
+                      : "Access to this workspace's client portal is temporarily paused."}{" "}
+                    Please contact TrussQA to resolve this and restore access.
                   </p>
                 </div>
               </div>
@@ -1054,7 +1150,11 @@ export default function Dashboard() {
                                 title="Click to inspect digital signature audit proof"
                               >
                                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                                <span>Authorized ({report.scopeApproval?.estimate?.currency === "INR" ? "₹" : "$"}{report.scopeApproval?.estimate?.amount})</span>
+                                <span>
+                                  Authorized (
+                                  {report.scopeApproval?.estimate?.currency === "INR" ? "₹" : "$"}
+                                  {report.scopeApproval?.estimate?.amount})
+                                </span>
                               </button>
                             ) : isPending ? (
                               <button
@@ -1111,15 +1211,20 @@ export default function Dashboard() {
                         <div className="flex items-center justify-between font-semibold">
                           <span className="text-blue-900 flex items-center gap-1">
                             <DollarSign className="w-3.5 h-3.5 text-blue-600" />
-                            Quoted Fee: {report.scopeApproval.estimate.currency === "INR" ? "₹" : "$"}{report.scopeApproval.estimate.amount}
-                            {report.scopeApproval.estimate.hoursEstimate ? ` (${report.scopeApproval.estimate.hoursEstimate} hrs)` : ""}
+                            Quoted Fee: {report.scopeApproval.estimate.currency === "INR" ? "₹" : "$"}
+                            {report.scopeApproval.estimate.amount}
+                            {report.scopeApproval.estimate.hoursEstimate
+                              ? ` (${report.scopeApproval.estimate.hoursEstimate} hrs)`
+                              : ""}
                           </span>
                           <span className="text-[10px] text-slate-400">
                             Status: {isApproved ? "Approved by Client" : "Awaiting Signature"}
                           </span>
                         </div>
                         {report.scopeApproval.estimate.developerNotes && (
-                          <p className="text-[11px] text-slate-600 italic">"{report.scopeApproval.estimate.developerNotes}"</p>
+                          <p className="text-[11px] text-slate-600 italic">
+                            &quot;{report.scopeApproval.estimate.developerNotes}&quot;
+                          </p>
                         )}
                       </div>
                     )}
@@ -1153,7 +1258,9 @@ export default function Dashboard() {
               <div className="text-center py-16 bg-white border border-slate-200 rounded-xl text-slate-400 text-sm">
                 <Layers className="w-8 h-8 text-slate-300 mx-auto mb-2" />
                 <p className="text-slate-700 font-medium">No reports logged for this project yet</p>
-                <p className="text-xs text-slate-400 mt-1">Share the client link and access code above to begin receiving items.</p>
+                <p className="text-xs text-slate-400 mt-1">
+                  Share the client link and access code above to begin receiving items.
+                </p>
               </div>
             )}
           </div>
@@ -1195,10 +1302,7 @@ export default function Dashboard() {
                   messages.map((m) => {
                     const isMe = m.senderEmail.toLowerCase() === user.email?.toLowerCase();
                     return (
-                      <div
-                        key={m.id}
-                        className={`flex flex-col ${isMe ? "items-end" : "items-start"}`}
-                      >
+                      <div key={m.id} className={`flex flex-col ${isMe ? "items-end" : "items-start"}`}>
                         <div className="flex items-center gap-1.5 mb-1">
                           <span
                             className="w-4 h-4 rounded-full text-[9px] text-white flex items-center justify-center font-bold"
@@ -1210,7 +1314,10 @@ export default function Dashboard() {
                             {isMe ? "You" : m.senderName}
                           </span>
                           <span className="text-[9px] text-slate-400">
-                            {new Date(m.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                            {new Date(m.createdAt).toLocaleTimeString([], {
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })}
                           </span>
                         </div>
                         <div
@@ -1229,7 +1336,10 @@ export default function Dashboard() {
                 <div ref={chatScrollRef} />
               </div>
 
-              <form onSubmit={handleSendMessage} className="p-3 border-t border-slate-200 bg-white flex items-center gap-2">
+              <form
+                onSubmit={handleSendMessage}
+                className="p-3 border-t border-slate-200 bg-white flex items-center gap-2"
+              >
                 <input
                   type="text"
                   placeholder="Type a team update..."
@@ -1305,7 +1415,9 @@ export default function Dashboard() {
                       type="button"
                       onClick={() => setAvatarColor(color)}
                       className={`w-6 h-6 rounded-full transition-transform ${
-                        avatarColor === color ? "scale-125 ring-2 ring-indigo-500 ring-offset-2" : "hover:scale-110"
+                        avatarColor === color
+                          ? "scale-125 ring-2 ring-indigo-500 ring-offset-2"
+                          : "hover:scale-110"
                       }`}
                       style={{ backgroundColor: color }}
                     />
@@ -1331,7 +1443,6 @@ export default function Dashboard() {
               </div>
             </form>
 
-            {/* EULA Account Deletion (10-Second Press & Hold) */}
             {user.email && (
               <div className="mt-6 pt-5 border-t border-slate-200">
                 <HoldToDeleteAccount
@@ -1371,7 +1482,9 @@ export default function Dashboard() {
                 </div>
                 <div>
                   <h3 className="text-base font-bold text-slate-900">Agency Branding</h3>
-                  <p className="text-[11px] text-slate-500">White-label client portals for {activeProject.name}</p>
+                  <p className="text-[11px] text-slate-500">
+                    White-label client portals for {activeProject.name}
+                  </p>
                 </div>
               </div>
               <button
@@ -1383,7 +1496,6 @@ export default function Dashboard() {
               </button>
             </div>
 
-            {/* Live Header Preview */}
             <div className="my-4 p-3.5 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between">
               <div className="inline-flex items-center gap-2">
                 {brandLogoUrl ? (
@@ -1443,7 +1555,9 @@ export default function Dashboard() {
                       type="button"
                       onClick={() => setBrandAccentColor(hex)}
                       className={`w-6 h-6 rounded-full transition-transform cursor-pointer ${
-                        brandAccentColor === hex ? "scale-125 ring-2 ring-slate-400 ring-offset-2" : "hover:scale-110"
+                        brandAccentColor === hex
+                          ? "scale-125 ring-2 ring-slate-400 ring-offset-2"
+                          : "hover:scale-110"
                       }`}
                       style={{ backgroundColor: hex }}
                     />
@@ -1481,13 +1595,24 @@ export default function Dashboard() {
 
       {showTeamModal && activeProject && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
-          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="bg-white rounded-xl max-w-lg w-full p-6 shadow-xl border border-slate-200">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="bg-white rounded-xl max-w-lg w-full p-6 shadow-xl border border-slate-200"
+          >
             <div className="flex justify-between items-center mb-4">
               <div>
                 <h3 className="text-base font-bold text-slate-900">Project Team Members</h3>
-                <p className="text-xs text-slate-500">Manage developers assigned to {activeProject.name}</p>
+                <p className="text-xs text-slate-500">
+                  Manage developers assigned to {activeProject.name}
+                </p>
               </div>
-              <button onClick={() => setShowTeamModal(false)} className="text-slate-400 hover:text-slate-600 text-sm font-bold cursor-pointer">✕</button>
+              <button
+                onClick={() => setShowTeamModal(false)}
+                className="text-slate-400 hover:text-slate-600 text-sm font-bold cursor-pointer"
+              >
+                ✕
+              </button>
             </div>
 
             <div className="divide-y divide-slate-100 max-h-60 overflow-y-auto mb-4">
@@ -1550,15 +1675,23 @@ export default function Dashboard() {
 
       {showRemoveModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
-          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="bg-white rounded-xl max-w-md w-full p-6 shadow-xl border border-slate-200">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="bg-white rounded-xl max-w-md w-full p-6 shadow-xl border border-slate-200"
+          >
             <h3 className="text-base font-bold text-slate-900 mb-1">Remove Developer</h3>
             <p className="text-xs text-slate-500 mb-4">
-              Specify the reason for removing <strong className="text-slate-800">{memberToRemove}</strong>. They will receive this message via email and their credentials will be wiped if no other projects exist.
+              Specify the reason for removing <strong className="text-slate-800">{memberToRemove}</strong>.
+              They will receive this message via email and their credentials will be wiped if no other
+              projects exist.
             </p>
 
             <form onSubmit={handleRemoveDeveloper} className="space-y-3.5">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Reason for Removal</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Reason for Removal
+                </label>
                 <textarea
                   required
                   rows={3}
@@ -1592,11 +1725,17 @@ export default function Dashboard() {
 
       {showInviteModal && activeProject && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
-          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="bg-white rounded-xl max-w-md w-full p-6 shadow-xl border border-slate-200">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="bg-white rounded-xl max-w-md w-full p-6 shadow-xl border border-slate-200"
+          >
             <h3 className="text-base font-bold text-slate-900 mb-1">Add Developer to Project</h3>
             <form onSubmit={handleInviteDeveloper} className="space-y-3.5">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Developer Email</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Developer Email
+                </label>
                 <input
                   type="email"
                   required
@@ -1642,13 +1781,21 @@ export default function Dashboard() {
 
       {showCreateModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
-          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="bg-white rounded-xl max-w-md w-full p-6 shadow-xl border border-slate-200">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="bg-white rounded-xl max-w-md w-full p-6 shadow-xl border border-slate-200"
+          >
             <h3 className="text-lg font-bold text-slate-900 mb-1">Create New Client Project</h3>
-            <p className="text-xs text-slate-500 mb-4">Each project gets a globally unique URL slug and an auto-generated client access code.</p>
+            <p className="text-xs text-slate-500 mb-4">
+              Each project gets a globally unique URL slug and an auto-generated client access code.
+            </p>
 
             <form onSubmit={handleCreateProject} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">Project Name</label>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
+                  Project Name
+                </label>
                 <input
                   type="text"
                   required
@@ -1670,13 +1817,19 @@ export default function Dashboard() {
 
               <div>
                 <div className="flex justify-between items-center mb-1">
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700">URL Slug</label>
-                  {checkingSlug && <span className="text-[10px] text-slate-400">Checking availability...</span>}
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700">
+                    URL Slug
+                  </label>
+                  {checkingSlug && (
+                    <span className="text-[10px] text-slate-400">Checking availability...</span>
+                  )}
                   {!checkingSlug && slugAvailable === true && (
                     <span className="text-[10px] text-emerald-600 font-semibold">✓ Available</span>
                   )}
                   {!checkingSlug && slugAvailable === false && (
-                    <span className="text-[10px] text-amber-600 font-semibold">⚠ Taken (Auto-suffix will be applied)</span>
+                    <span className="text-[10px] text-amber-600 font-semibold">
+                      ⚠ Taken (Auto-suffix will be applied)
+                    </span>
                   )}
                 </div>
                 <input
@@ -1685,7 +1838,9 @@ export default function Dashboard() {
                   placeholder="acme-studio"
                   className="w-full text-sm font-mono border border-slate-200 rounded-lg p-2.5 outline-none focus:border-indigo-600"
                   value={newProjectSlug}
-                  onChange={(e) => setNewProjectSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-_]/g, "-"))}
+                  onChange={(e) =>
+                    setNewProjectSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-_]/g, "-"))
+                  }
                 />
                 <p className="text-[11px] text-slate-400 mt-1">
                   Client URL: <code className="text-indigo-600 font-mono">/report/{newProjectSlug || "slug"}</code>
@@ -1720,16 +1875,23 @@ export default function Dashboard() {
 
       {showPasswordResetModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
-          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="bg-white rounded-xl max-w-md w-full p-6 shadow-xl border border-slate-200">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="bg-white rounded-xl max-w-md w-full p-6 shadow-xl border border-slate-200"
+          >
             <h3 className="text-base font-bold text-slate-900 mb-1">Reset Teammate Password</h3>
             <p className="text-xs text-slate-500 mb-4">
-              Reset login credentials for <strong className="text-slate-800">{targetMemberEmail}</strong>. A notification with the updated password will be emailed to them immediately.
+              Reset login credentials for{" "}
+              <strong className="text-slate-800">{targetMemberEmail}</strong>. A notification with the
+              updated password will be emailed to them immediately.
             </p>
 
             <form onSubmit={handleManagerPasswordReset} className="space-y-3.5">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  New Password <span className="text-slate-400 font-normal">(Leave empty to auto-generate)</span>
+                  New Password{" "}
+                  <span className="text-slate-400 font-normal">(Leave empty to auto-generate)</span>
                 </label>
                 <input
                   type="text"
@@ -1766,24 +1928,32 @@ export default function Dashboard() {
 
       {showScopeModal && selectedReportForScope && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
-          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="bg-white rounded-xl max-w-md w-full p-6 shadow-xl border border-slate-200">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="bg-white rounded-xl max-w-md w-full p-6 shadow-xl border border-slate-200"
+          >
             <div className="flex items-center gap-2 mb-2">
               <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
                 <FileCheck className="w-4 h-4" />
               </div>
               <div>
                 <h3 className="text-base font-bold text-slate-900">Authorize Scope Expansion</h3>
-                <p className="text-[11px] text-slate-500">Provide price estimate and trigger client digital signature</p>
+                <p className="text-[11px] text-slate-500">
+                  Provide price estimate and trigger client digital signature
+                </p>
               </div>
             </div>
 
             <p className="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-lg p-3 my-3">
-              Item: <strong className="text-slate-900">"{selectedReportForScope.summary}"</strong>
+              Item: <strong className="text-slate-900">&quot;{selectedReportForScope.summary}&quot;</strong>
             </p>
 
             <form onSubmit={handleSendScopeQuote} className="space-y-3.5">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Client Decision-Maker Email</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Client Decision-Maker Email
+                </label>
                 <input
                   type="email"
                   required
@@ -1796,7 +1966,9 @@ export default function Dashboard() {
 
               <div className="grid grid-cols-3 gap-2">
                 <div className="col-span-2">
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Quote Amount</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Quote Amount
+                  </label>
                   <input
                     type="number"
                     required
@@ -1837,7 +2009,9 @@ export default function Dashboard() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Scope Explanation & Deliverables</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Scope Explanation & Deliverables
+                </label>
                 <textarea
                   rows={3}
                   required
@@ -1881,8 +2055,12 @@ export default function Dashboard() {
                 <ShieldCheck className="w-4 h-4" />
               </div>
               <div>
-                <h3 className="text-base font-bold text-slate-900">Digital Sign-Off Audit Record</h3>
-                <p className="text-[11px] text-slate-500">Technical audit log of scope and fee acceptance</p>
+                <h3 className="text-base font-bold text-slate-900">
+                  Digital Sign-Off Audit Record
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  Technical audit log of scope and fee acceptance
+                </p>
               </div>
             </div>
 
@@ -1922,34 +2100,50 @@ export default function Dashboard() {
               return (
                 <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2.5 text-xs text-slate-700">
                   <div>
-                    <span className="text-slate-400 block text-[10px] uppercase font-bold">Authorized Signer</span>
+                    <span className="text-slate-400 block text-[10px] uppercase font-bold">
+                      Authorized Signer
+                    </span>
                     <span className="font-semibold text-slate-900">{signerName}</span>
                   </div>
 
                   <div>
-                    <span className="text-slate-400 block text-[10px] uppercase font-bold">Signer Contact</span>
+                    <span className="text-slate-400 block text-[10px] uppercase font-bold">
+                      Signer Contact
+                    </span>
                     <span className="font-mono text-slate-800">{contactDisplay}</span>
                   </div>
 
                   <div>
-                    <span className="text-slate-400 block text-[10px] uppercase font-bold">Execution Timestamp</span>
+                    <span className="text-slate-400 block text-[10px] uppercase font-bold">
+                      Execution Timestamp
+                    </span>
                     <span className="font-mono text-slate-800">
-                      {activeAuditRecord.signedAt ? new Date(activeAuditRecord.signedAt).toLocaleString() : "Not recorded"}
+                      {activeAuditRecord.signedAt
+                        ? new Date(activeAuditRecord.signedAt).toLocaleString()
+                        : "Not recorded"}
                     </span>
                   </div>
 
                   <div>
-                    <span className="text-slate-400 block text-[10px] uppercase font-bold">IP Address & Network Signature</span>
-                    <span className="font-mono text-slate-800">{activeAuditRecord.ipAddress || "Not recorded"}</span>
+                    <span className="text-slate-400 block text-[10px] uppercase font-bold">
+                      IP Address & Network Signature
+                    </span>
+                    <span className="font-mono text-slate-800">
+                      {activeAuditRecord.ipAddress || "Not recorded"}
+                    </span>
                   </div>
 
                   <div>
-                    <span className="text-slate-400 block text-[10px] uppercase font-bold">Declaration Accepted</span>
+                    <span className="text-slate-400 block text-[10px] uppercase font-bold">
+                      Declaration Accepted
+                    </span>
                     <span className="italic text-slate-600">&quot;{declarationText}&quot;</span>
                   </div>
 
                   <div>
-                    <span className="text-slate-400 block text-[10px] uppercase font-bold">SHA-256 Audit Validation Hash</span>
+                    <span className="text-slate-400 block text-[10px] uppercase font-bold">
+                      SHA-256 Audit Validation Hash
+                    </span>
                     <span className="font-mono text-[9px] break-all bg-white border border-slate-200 p-1.5 rounded block text-indigo-700">
                       {activeAuditRecord.auditToken || activeAuditRecord.hash || "Not recorded"}
                     </span>
@@ -1965,6 +2159,74 @@ export default function Dashboard() {
                 className="text-xs font-semibold bg-slate-900 hover:bg-black text-white px-4 py-2 rounded-lg transition cursor-pointer"
               >
                 Close Audit Proof
+              </button>
+            </div>
+          </motion.div>
+        </div>
+      )}
+
+      {/* Global In-App Confirmation Modal */}
+      {confirmModal && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-200 space-y-4"
+          >
+            <div className="flex items-start gap-3">
+              <div
+                className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                  confirmModal.tone === "danger"
+                    ? "bg-rose-50 text-rose-600"
+                    : confirmModal.tone === "warning"
+                    ? "bg-amber-50 text-amber-600"
+                    : "bg-indigo-50 text-indigo-600"
+                }`}
+              >
+                {confirmModal.tone === "danger" ? (
+                  <Trash2 className="w-5 h-5" />
+                ) : (
+                  <AlertTriangle className="w-5 h-5" />
+                )}
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">{confirmModal.title}</h3>
+                <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                  {confirmModal.description}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                disabled={confirmBusy}
+                onClick={() => setConfirmModal(null)}
+                className="text-xs font-semibold text-slate-600 hover:bg-slate-100 px-4 py-2 rounded-lg transition cursor-pointer disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={confirmBusy}
+                onClick={async () => {
+                  setConfirmBusy(true);
+                  try {
+                    await confirmModal.onConfirm();
+                    setConfirmModal(null);
+                  } finally {
+                    setConfirmBusy(false);
+                  }
+                }}
+                className={`text-xs font-bold text-white px-4 py-2 rounded-lg transition cursor-pointer disabled:opacity-60 ${
+                  confirmModal.tone === "danger"
+                    ? "bg-rose-600 hover:bg-rose-700"
+                    : confirmModal.tone === "warning"
+                    ? "bg-amber-600 hover:bg-amber-700"
+                    : "bg-indigo-600 hover:bg-indigo-700"
+                }`}
+              >
+                {confirmBusy ? "Working..." : confirmModal.confirmLabel || "Confirm"}
               </button>
             </div>
           </motion.div>
