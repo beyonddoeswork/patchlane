@@ -854,23 +854,42 @@ export default function Dashboard() {
           <h1>Acceptance &amp; Feedback Report: ${escapeHtml(activeProject.name)}</h1>
           <div class="sub">Generated on ${escapeHtml(new Date().toLocaleString())} &nbsp;•&nbsp; Total Items: ${reports.length}</div>
           ${itemsHtml}
-          <script>
-            window.onload = function() { window.print(); };
-          </script>
         </body>
       </html>
     `;
 
-    const printWin = window.open("", "_blank", "width=900,height=700");
-    if (!printWin) {
-      notify("err", "Pop-up blocked. Please allow pop-ups to export PDF.");
+    const iframe = document.createElement("iframe");
+    iframe.style.position = "fixed";
+    iframe.style.right = "0";
+    iframe.style.bottom = "0";
+    iframe.style.width = "0";
+    iframe.style.height = "0";
+    iframe.style.border = "0";
+    document.body.appendChild(iframe);
+
+    const doc = iframe.contentWindow?.document;
+    if (!doc) {
+      document.body.removeChild(iframe);
+      notify("err", "Could not prepare PDF print view.");
       return;
     }
-    printWin.document.open();
-    printWin.document.write(html);
-    printWin.document.close();
+
+    doc.open();
+    doc.write(html);
+    doc.close();
+
     setShowExportModal(false);
-    notify("ok", "PDF print view opened. Choose 'Save as PDF'.");
+    notify("ok", "Opening PDF print view. Choose 'Save as PDF'.");
+
+    setTimeout(() => {
+      iframe.contentWindow?.focus();
+      iframe.contentWindow?.print();
+      setTimeout(() => {
+        if (document.body.contains(iframe)) {
+          document.body.removeChild(iframe);
+        }
+      }, 1000);
+    }, 250);
   };
 
   const updateStatus = async (reportId: string, status: string) => {
