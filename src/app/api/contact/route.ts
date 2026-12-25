@@ -4,6 +4,9 @@ import { connectToDatabase } from "@/lib/mongodb";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 import { requireAdmin } from "@/lib/adminAuth";
 
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
 export async function POST(req: Request) {
   try {
     const ip = getClientIp(req);
@@ -156,17 +159,38 @@ export async function DELETE(req: Request) {
 
   try {
     const { searchParams } = new URL(req.url);
-    const id = searchParams.get("id");
-    if (!id || !ObjectId.isValid(id)) {
-      return NextResponse.json({ error: "Invalid message ID." }, { status: 400 });
+    const singleId = searchParams.get("id");
+
+    let targetIds: string[] = [];
+
+    if (singleId) {
+      targetIds = [singleId];
+    } else {
+      const body = await req.json().catch(() => null);
+      if (Array.isArray(body?.ids)) {
+        targetIds = body.ids;
+      }
+    }
+
+    const validObjectIds = targetIds
+      .filter((id) => typeof id === "string" && ObjectId.isValid(id))
+      .map((id) => new ObjectId(id));
+
+    if (validObjectIds.length === 0) {
+      return NextResponse.json({ error: "No valid message IDs provided." }, { status: 400 });
     }
 
     const { db } = await connectToDatabase();
-    await db.collection("contact_messages").deleteOne({ _id: new ObjectId(id) });
+    const result = await db
+      .collection("contact_messages")
+      .deleteMany({ _id: { $in: validObjectIds } });
 
-    return NextResponse.json({ success: true });
+    return NextResponse.json({
+      success: true,
+      deletedCount: result.deletedCount,
+    });
   } catch (error: any) {
-    console.error("Failed to delete contact message:", error);
+    console.error("Failed to delete contact message(s):", error);
     return NextResponse.json({ error: "Delete failed." }, { status: 500 });
   }
 }
