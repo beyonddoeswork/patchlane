@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { Briefcase, Plus, Trash2, CheckCircle2, PauseCircle } from "lucide-react";
+import { adminFetch } from "@/lib/adminFetch";
 
 interface Job {
   _id: string;
@@ -49,7 +50,7 @@ export default function AdminJobsControl() {
     setMessage("");
 
     try {
-      const res = await fetch("/api/jobs", {
+      const res = await adminFetch("/api/jobs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -80,7 +81,7 @@ export default function AdminJobsControl() {
 
   const handleToggleStatus = async (job: Job) => {
     const nextStatus = job.status === "open" ? "closed" : "open";
-    await fetch("/api/jobs", {
+    await adminFetch("/api/jobs", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id: job._id, status: nextStatus }),
@@ -91,7 +92,7 @@ export default function AdminJobsControl() {
   };
 
   const handleDeleteJob = async (id: string) => {
-    await fetch(`/api/jobs?id=${id}`, { method: "DELETE" });
+    await adminFetch(`/api/jobs?id=${id}`, { method: "DELETE" });
     setJobs((prev) => prev.filter((j) => j._id !== id));
   };
 

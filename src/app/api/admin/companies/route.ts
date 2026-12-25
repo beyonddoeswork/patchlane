@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import { adminAuth } from "@/lib/firebaseAdmin";
+import { requireAdmin } from "@/lib/adminAuth";
 import {
   sendDeveloperInviteEmail,
   sendDeveloperRemovalEmail,
@@ -30,6 +31,9 @@ function getTransporter() {
       user: process.env.SMTP_USER,
       pass: process.env.SMTP_PASSWORD || process.env.SMTP_PASS,
     },
+    connectionTimeout: 8000,
+    greetingTimeout: 8000,
+    socketTimeout: 10000,
   });
 }
 
@@ -112,7 +116,10 @@ async function sendSuspensionStatusEmail({
   });
 }
 
-export async function GET() {
+export async function GET(req: Request) {
+  const authError = await requireAdmin(req);
+  if (authError) return authError;
+
   try {
     const { db } = await connectToDatabase();
     const [companies, projects, reports] = await Promise.all([
@@ -219,6 +226,9 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
+  const authError = await requireAdmin(req);
+  if (authError) return authError;
+
   try {
     const body = await req.json();
     const {

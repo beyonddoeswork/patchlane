@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import AdminJobsControl from "@/components/AdminJobsControl";
 import AdminApplicationsPanel from "@/components/AdminApplicationsPanel";
+import { adminFetch } from "@/lib/adminFetch";
 import {
   Mail,
   CheckCircle2,
@@ -107,7 +108,7 @@ function ContactInboxSection() {
   const fetchMessages = async (targetPage = page, targetFilter = filter) => {
     setLoading(true);
     try {
-      const res = await fetch(
+      const res = await adminFetch(
         `/api/contact?page=${targetPage}&limit=20&filter=${targetFilter}`,
         { cache: "no-store" }
       );
@@ -133,7 +134,7 @@ function ContactInboxSection() {
 
   const toggleReadStatus = async (msg: ContactMessage) => {
     const nextStatus = msg.status === "unread" ? "read" : "unread";
-    await fetch("/api/contact", {
+    await adminFetch("/api/contact", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id: msg.id, status: nextStatus }),
@@ -143,7 +144,7 @@ function ContactInboxSection() {
 
   const handleDelete = async (id: string) => {
     if (!confirm("Delete this message permanently?")) return;
-    await fetch(`/api/contact?id=${encodeURIComponent(id)}`, {
+    await adminFetch(`/api/contact?id=${encodeURIComponent(id)}`, {
       method: "DELETE",
     });
     await fetchMessages(page, filter);
@@ -356,7 +357,7 @@ function PlatformStatusControl() {
     setSaving(true);
     setFeedback(null);
     try {
-      const res = await fetch("/api/platform/status", {
+      const res = await adminFetch("/api/platform/status", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -489,7 +490,7 @@ function OpsAndEmailSection({ companies }: { companies: CompanyRecord[] }) {
   const runHealthCheck = async () => {
     setLoadingHealth(true);
     try {
-      const res = await fetch("/api/admin/ops", { cache: "no-store" });
+      const res = await adminFetch("/api/admin/ops", { cache: "no-store" });
       const data = await res.json();
       setHealth(data);
     } catch {
@@ -507,7 +508,7 @@ function OpsAndEmailSection({ companies }: { companies: CompanyRecord[] }) {
     setTestingSmtp(true);
     setFeedback(null);
     try {
-      const res = await fetch("/api/admin/ops", {
+      const res = await adminFetch("/api/admin/ops", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "test_smtp", testEmail }),
@@ -558,7 +559,7 @@ function OpsAndEmailSection({ companies }: { companies: CompanyRecord[] }) {
     setSending(true);
     setFeedback(null);
     try {
-      const res = await fetch("/api/admin/ops", {
+      const res = await adminFetch("/api/admin/ops", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -868,7 +869,7 @@ export default function AdminPage() {
     setLoadingData(true);
     setDataError("");
     try {
-      const res = await fetch("/api/admin/companies", { cache: "no-store" });
+      const res = await adminFetch("/api/admin/companies", { cache: "no-store" });
       if (res.status === 401 || res.status === 403) {
         router.push("/login");
         return;
@@ -908,7 +909,7 @@ export default function AdminPage() {
       if (!confirm(`Reactivate "${slug}" and notify the owner via email?`)) return;
     }
 
-    const res = await fetch("/api/admin/companies", {
+    const res = await adminFetch("/api/admin/companies", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -937,7 +938,7 @@ export default function AdminPage() {
     e.preventDefault();
     setCreatingCompany(true);
     try {
-      const res = await fetch("/api/admin/companies", {
+      const res = await adminFetch("/api/admin/companies", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -966,7 +967,7 @@ export default function AdminPage() {
     if (!newDevEmail.trim()) return;
     setTeamBusy(true);
     try {
-      const res = await fetch("/api/admin/companies", {
+      const res = await adminFetch("/api/admin/companies", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -998,7 +999,7 @@ export default function AdminPage() {
     if (reason === null) return;
     setTeamBusy(true);
     try {
-      const res = await fetch("/api/admin/companies", {
+      const res = await adminFetch("/api/admin/companies", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -1020,7 +1021,7 @@ export default function AdminPage() {
 
   const handleRegenCode = async (slug: string) => {
     if (!confirm(`Regenerate access code for "${slug}"? The old code will stop working immediately.`)) return;
-    const res = await fetch("/api/admin/companies", {
+    const res = await adminFetch("/api/admin/companies", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "regenerate_code", projectSlug: slug }),
@@ -1037,7 +1038,7 @@ export default function AdminPage() {
 
   const handleClearBranding = async (slug: string) => {
     if (!confirm(`Reset branding for "${slug}" back to default TrussQA?`)) return;
-    const res = await fetch("/api/admin/companies", {
+    const res = await adminFetch("/api/admin/companies", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "clear_branding", projectSlug: slug }),
@@ -1053,7 +1054,7 @@ export default function AdminPage() {
 
   const handleDeleteProject = async (slug: string) => {
     if (!confirm(`PERMANENTLY delete "${slug}" and all of its reports and chat messages?`)) return;
-    const res = await fetch("/api/admin/companies", {
+    const res = await adminFetch("/api/admin/companies", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "delete_project", projectSlug: slug }),
@@ -1067,7 +1068,7 @@ export default function AdminPage() {
 
   const handleResetPassword = async (email: string) => {
     if (!confirm(`Generate a new password for ${email} and email it to them?`)) return;
-    const res = await fetch("/api/admin/companies", {
+    const res = await adminFetch("/api/admin/companies", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({

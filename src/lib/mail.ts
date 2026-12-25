@@ -19,9 +19,12 @@ function getTransporter() {
   return nodemailer.createTransport({
     service: "gmail",
     auth: {
-      user: user,
-      pass: pass,
+      user,
+      pass,
     },
+    connectionTimeout: 8000,
+    greetingTimeout: 8000,
+    socketTimeout: 10000,
   });
 }
 
