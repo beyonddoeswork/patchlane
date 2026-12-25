@@ -821,13 +821,13 @@ export default function Dashboard() {
     };
     const [ar, ag, ab] = hexToRgb(accentHex);
 
-    // Subtle diagonal "PATCHLANE" watermark in background
+    // Subtle diagonal "TrussQA" watermark in background
     const drawWatermark = () => {
       doc.saveGraphicsState();
       doc.setTextColor(226, 232, 240);
       doc.setFont("helvetica", "bold");
       doc.setFontSize(46);
-      doc.text("PATCHLANE", pageWidth / 2, pageHeight / 2, {
+      doc.text("TrussQA", pageWidth / 2, pageHeight / 2, {
         align: "center",
         angle: 45,
       });
@@ -1082,7 +1082,7 @@ export default function Dashboard() {
       doc.setFont("helvetica", "normal");
       doc.setFontSize(7.5);
       doc.setTextColor(148, 163, 184);
-      doc.text(`Powered by Patchlane  •  ${brandTitle}`, margin, pageHeight - 8);
+      doc.text(`Powered by TrussQA  •  ${brandTitle}`, margin, pageHeight - 8);
       doc.text(`Page ${p} of ${totalPages}`, pageWidth - margin, pageHeight - 8, {
         align: "right",
       });
